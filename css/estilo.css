@@ -1,0 +1,153 @@
+/*
+  VOICE: carinhoso e leve, como um convite feito à mão por quem gosta de detalhe.
+  IDEA: uma planta baixa de arquiteto que vai se enchendo de luz a cada presente.
+  PICTURE: a planta real da casa em traço fino, cômodos preenchidos de amarelo-sol de baixo pra cima.
+  COLOUR and TYPE: branco e grafite, um amarelo-girassol como único acento; Familjen Grotesk + Inter.
+  LAYOUT: texto e progresso à esquerda, planta grande à direita; abaixo, filtros e cards em grade.
+*/
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #121316);
+  --bg2: light-dark(#f4f4f1, #1b1c20);
+  --ink: light-dark(#1b1d22, #f1efe9);
+  --ink2: light-dark(#5c5f66, #a9aab0);
+  --linha: light-dark(#d9d8d2, #34363c);
+  --sol: #f4b81c;
+  --sol-suave: light-dark(#fdf0c9, #3a3017);
+  --sol-ink: #1b1d22;
+  --raio: 14px;
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 24px; scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 Inter, system-ui, sans-serif; overflow-x: clip; }
+h1, h2, h3 { font-family: "Familjen Grotesk", Inter, sans-serif; line-height: 1.05; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(36px, 5vw, 52px); }
+h2 { font-size: clamp(24px, 3vw, 32px); }
+h3 { font-size: 19px; line-height: 1.2; }
+.band { padding: clamp(28px, 4vw, 64px) max(5vw, 16px); }
+.band > * { max-width: 1240px; margin-inline: auto; }
+button, input { font: inherit; }
+:focus-visible { outline: 3px solid var(--sol); outline-offset: 3px; }
+
+/* Botões */
+.botao { min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--ink); color: var(--bg); font-weight: 600; cursor: pointer; white-space: nowrap; transition: transform .15s; }
+.botao:hover { transform: translateY(-1px); }
+.botao:disabled { background: var(--bg2); color: var(--ink2); cursor: default; transform: none; }
+.botao.sol { background: var(--sol); color: var(--sol-ink); }
+.botao.fantasma { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--linha); }
+
+/* Topo */
+.topo { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4vw, 56px); align-items: center; max-width: none; }
+.topo > * { margin: 0; max-width: none; }
+.topo { padding-inline: max(5vw, 16px, calc((100vw - 1240px) / 2)); }
+.monograma { display: inline-grid; place-items: center; width: 56px; height: 56px; margin: 0 0 20px; border: 1.5px solid var(--ink); border-radius: 50%; font: 700 15px/1 "Familjen Grotesk", sans-serif; letter-spacing: .02em; }
+.casal { margin: 8px 0 0; font: 500 21px/1.3 "Familjen Grotesk", sans-serif; color: var(--ink2); }
+.intro { max-width: 46ch; margin: 18px 0 0; color: var(--ink2); }
+.progresso { margin-top: 28px; padding: 18px 20px; border-radius: var(--raio); background: var(--bg2); }
+.progresso-numero { margin: 0; font-size: 16px; }
+.progresso-numero strong { font: 700 clamp(36px, 4vw, 48px)/1 "Familjen Grotesk", sans-serif; margin-right: 6px; }
+.barra { height: 10px; margin: 12px 0 8px; border-radius: 99px; background: var(--linha); overflow: hidden; }
+.barra span { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--sol); transition: width 1.2s cubic-bezier(.2, .8, .2, 1); }
+.progresso-legenda { margin: 0; font-size: 14px; color: var(--ink2); }
+
+/* Planta */
+.planta { margin: 0; }
+.planta svg { display: block; width: 100%; height: auto; overflow: visible; }
+.planta figcaption { margin-top: 10px; font-size: 14px; color: var(--ink2); text-align: center; }
+.planta-externo { stroke: var(--linha); stroke-width: 2; }
+.planta-hachura { stroke: var(--linha); stroke-width: 2; }
+.comodo { cursor: pointer; outline: none; }
+.comodo-piso { fill: var(--bg); transition: fill .2s; }
+.comodo-enche { fill: var(--sol); transform-box: fill-box; transform-origin: bottom; transform: scaleY(0); transition: transform 1.4s cubic-bezier(.2, .8, .2, 1); }
+.comodo-parede { fill: none; stroke: var(--ink); stroke-width: 7; stroke-linejoin: miter; }
+.comodo-nome, .comodo-pct { paint-order: stroke; stroke: var(--bg); stroke-width: 7px; stroke-linejoin: round; pointer-events: none; }
+.comodo-nome { font: 700 30px "Familjen Grotesk", sans-serif; fill: var(--ink); }
+.comodo-pct { font: 600 23px Inter, sans-serif; fill: var(--ink2); }
+.comodo:hover .comodo-piso, .comodo:focus-visible .comodo-piso { fill: var(--sol-suave); }
+.comodo:focus-visible .comodo-parede, .comodo.ativo .comodo-parede { stroke: var(--sol); stroke-width: 10; }
+.comodo.ativo .comodo-piso { fill: var(--sol-suave); }
+
+@media (max-width: 800px) {
+  .topo { grid-template-columns: minmax(0, 1fr); }
+  .progresso { margin-top: 20px; }
+}
+
+/* Lista */
+.lista { border-top: 1px solid var(--linha); }
+.lista-cabeca { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 24px; margin-bottom: 24px; }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: thin; }
+.chip { flex: none; min-height: 40px; padding: 0 16px; border: 1.5px solid var(--linha); border-radius: 999px; background: var(--bg); color: var(--ink); font-size: 15px; cursor: pointer; white-space: nowrap; }
+.chip small { color: var(--ink2); margin-left: 4px; font-size: 13px; }
+.chip[aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.chip[aria-pressed=true] small { color: inherit; opacity: .75; }
+.grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 16px; }
+.vazio { color: var(--ink2); }
+
+.item { display: flex; flex-direction: column; gap: 10px; padding: 20px; border: 1.5px solid var(--linha); border-radius: var(--raio); background: var(--bg); transition: border-color .2s, transform .2s; }
+.item:hover { border-color: var(--ink2); }
+.item-comodo { margin: 0; font-size: 13px; color: var(--ink2); }
+.item-desc { margin: 0; color: var(--ink2); font-size: 15px; flex: 1; }
+.cotas { display: flex; flex-wrap: wrap; gap: 4px; }
+.cota { width: 18px; height: 18px; border-radius: 5px; background: var(--bg2); box-shadow: inset 0 0 0 1.5px var(--linha); }
+.cota.dada { background: var(--sol); box-shadow: none; }
+.cota.minha { background: var(--sol); box-shadow: inset 0 0 0 2px var(--ink); }
+.item-rodape { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.preco { font: 700 20px/1.1 "Familjen Grotesk", sans-serif; white-space: nowrap; }
+.preco small { display: block; font: 400 13px/1.4 Inter, sans-serif; color: var(--ink2); }
+.item.completo { background: var(--bg2); border-style: dashed; }
+.item.completo h3 { color: var(--ink2); }
+.selo { display: inline-block; margin: 0; padding: 2px 10px; border-radius: 99px; background: var(--sol-suave); font-size: 13px; font-weight: 600; width: fit-content; }
+
+/* Extras */
+.extras { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; max-width: none; padding-inline: max(5vw, 16px, calc((100vw - 1240px) / 2)); }
+.extras > * { margin: 0; max-width: none; padding: clamp(20px, 3vw, 32px); border-radius: var(--raio); }
+.livre { background: var(--sol); color: var(--sol-ink); }
+.livre p { margin: 8px 0 0; }
+.livre-form { margin-top: 20px; }
+.livre-form label { font-size: 14px; font-weight: 600; }
+.livre-linha { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.moeda { font-weight: 600; }
+.livre-linha input { width: 100%; max-width: 160px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: #fff; color: #1b1d22; font-size: 17px; }
+.livre .botao { background: #1b1d22; color: #fff; }
+.erro { min-height: 1.4em; margin: 6px 0 0; font-size: 14px; font-weight: 600; }
+.ganhamos { background: var(--bg2); }
+.ganhamos ul { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 10px; }
+.ganhamos li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--linha); }
+.ganhamos li:last-child { border-bottom: 0; }
+.ganhamos li span { color: var(--ink2); font-size: 15px; text-align: right; }
+.rodape { color: var(--ink2); font-size: 14px; text-align: center; border-top: 1px solid var(--linha); }
+
+/* Modal */
+dialog { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 20px; background: var(--bg); color: var(--ink); box-shadow: 0 30px 80px rgba(0, 0, 0, .35); }
+dialog::backdrop { background: rgba(20, 20, 24, .55); backdrop-filter: blur(3px); }
+dialog[open] { animation: sobe .3s cubic-bezier(.2, .8, .2, 1); }
+@keyframes sobe { from { transform: translateY(16px); opacity: 0; } }
+.modal-corpo { position: relative; padding: 24px; display: grid; gap: 14px; }
+.fechar { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--bg2); color: var(--ink); font-size: 22px; cursor: pointer; }
+.modal-corpo h2 { font-size: 26px; padding-right: 48px; }
+.modal-corpo p { margin: 0; }
+.passo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--bg2); }
+.passo-ctrl { display: flex; align-items: center; gap: 10px; }
+.passo-ctrl button { width: 44px; height: 44px; border: 1.5px solid var(--linha); border-radius: 50%; background: var(--bg); color: var(--ink); font-size: 20px; cursor: pointer; }
+.passo-ctrl button:disabled { opacity: .35; cursor: default; }
+.passo-ctrl output { min-width: 2ch; text-align: center; font: 700 20px "Familjen Grotesk", sans-serif; }
+.total { font: 700 30px/1 "Familjen Grotesk", sans-serif; white-space: nowrap; }
+.qr { justify-self: center; width: min(220px, 70vw); padding: 10px; border-radius: 12px; background: #fff; }
+.qr svg { display: block; width: 100%; height: auto; }
+.copia { display: grid; gap: 8px; }
+.copia code { display: block; max-height: 64px; overflow: auto; padding: 10px; border-radius: 10px; background: var(--bg2); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.dica { font-size: 14px; color: var(--ink2); }
+.acoes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.obrigado { text-align: center; padding-block: 12px; }
+.obrigado .grande { font: 700 44px/1 "Familjen Grotesk", sans-serif; }
+
+#confete { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+
+@media (max-width: 700px) {
+  .extras { grid-template-columns: minmax(0, 1fr); }
+  .lista-cabeca { flex-direction: column; align-items: stretch; }
+}

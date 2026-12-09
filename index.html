@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Casa nova MMJ</title>
+  <meta name="claude:search" content="Lista de presentes interativa para um chá de casa nova. O visitante toca nos cômodos de uma planta baixa da casa, escolhe um presente ou cotas dele e paga por PIX com QR Code gerado com o valor certo. A planta se enche de amarelo conforme os presentes chegam. Também chamada de wishlist, lista de chá de casa nova ou lista de presentes com PIX.">
+  <meta name="description" content="Nossa lista de presentes de casa nova. Escolha um cômodo, um presente e faça o PIX.">
+  <meta property="og:title" content="Chá de casa nova · MMJ">
+  <meta property="og:description" content="Escolha um cômodo da nossa casa e ajude a completar ela com um presente.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+  <header class="band topo">
+    <div class="topo-texto">
+      <p class="monograma" aria-hidden="true">MMJ</p>
+      <h1>Chá de casa nova</h1>
+      <p class="casal" id="casal">Maísa &amp; Márcio</p>
+      <p class="intro">Sua presença já é o nosso presente. Se quiser ajudar a completar a casa, toque num cômodo da planta e escolha alguma coisa. Pode ser o item inteiro ou só uma cota.</p>
+      <div class="progresso" aria-live="polite">
+        <p class="progresso-numero"><strong id="pct-geral">0%</strong> da casa montada</p>
+        <div class="barra"><span id="barra-geral"></span></div>
+        <p class="progresso-legenda" id="legenda-geral">Carregando a lista…</p>
+      </div>
+    </div>
+    <figure class="planta" id="planta">
+      <figcaption>Toque num cômodo</figcaption>
+    </figure>
+  </header>
+
+  <main>
+    <section class="band lista" id="lista" aria-labelledby="titulo-lista">
+      <div class="lista-cabeca">
+        <h2 id="titulo-lista">Todos os presentes</h2>
+        <nav class="chips" id="chips" aria-label="Filtrar por cômodo"></nav>
+      </div>
+      <div class="grade" id="grade">
+        <p class="vazio">Carregando presentes…</p>
+      </div>
+    </section>
+
+    <section class="band extras">
+      <div class="livre">
+        <h2>Prefere escolher o valor?</h2>
+        <p>Vale qualquer quantia. A gente usa no que ainda faltar na casa.</p>
+        <form id="form-livre" class="livre-form" novalidate>
+          <label for="valor-livre">Valor</label>
+          <div class="livre-linha">
+            <span class="moeda">R$</span>
+            <input id="valor-livre" type="number" inputmode="decimal" min="1" step="1" placeholder="50">
+            <button type="submit" class="botao">Gerar PIX</button>
+          </div>
+          <p class="erro" id="erro-livre" role="alert"></p>
+        </form>
+      </div>
+      <div class="ganhamos">
+        <h2>Já ganhamos</h2>
+        <ul id="ja-ganhamos"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="band rodape">
+    <p>Feito com carinho por <strong>MMJ</strong>. Os valores são sugestões, e a lista é atualizada pela gente depois de cada PIX.</p>
+  </footer>
+
+  <dialog id="modal" aria-labelledby="modal-titulo">
+    <div class="modal-corpo" id="modal-corpo"></div>
+  </dialog>
+
+  <canvas id="confete" aria-hidden="true"></canvas>
+
+  <script src="js/vendor/qrcode.js"></script>
+  <script src="js/pix.js"></script>
+  <script src="js/planta.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
