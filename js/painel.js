@@ -24,7 +24,9 @@
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
 
-  const estado = { presentes: [], comodos: [], contribuicoes: [], timer: null, carregado: false, editando: null };
+  const estado = { presentes: [], comodos: [], contribuicoes: [], pix: [], pixDisponivel: true, timer: null, carregado: false, editando: null };
+  const PIX = { CONCILIADO: 'conciliado', CRIADO: 'criado', REVISAR: 'revisar', IGNORADO: 'ignorado' };
+  const LIMITE_PIX = 100;
   const TAMANHO_MAXIMO_DESCRICAO = 160;
   const PARTES_MAXIMAS = 99;
   const VALOR_MAXIMO = 100000;
@@ -183,8 +185,10 @@
     if (error) { mensagem('#msg-geral', 'Erro ao carregar: ' + error.message, true); return; }
     estado.contribuicoes = (data || []).map(function (c) { c.valor = Number(c.valor); return c; });
     mensagem('#msg-geral', '');
+    await carregarPix();
     renderTudo();
     renderItens();
+    renderPix();
   }
 
   async function carregarTudo() {
@@ -229,6 +233,7 @@
     const partes = item ? c.partes + (c.partes === 1 ? ' parte' : ' partes') + ' · ' : '';
     texto.appendChild(el('p', '', partes + dataHora.format(new Date(c.criado_em)) + (c.origem === ORIGEM_PAINEL ? ' · lançado no painel' : '')));
     if (c.forma === FORMA_NO_DIA) texto.appendChild(el('p', 'etiqueta-dia', 'Vai entregar no dia do almoço'));
+    if (c.origem === 'automatico') texto.appendChild(el('p', 'etiqueta-auto', 'Confirmado automaticamente pelo PIX'));
     if (c.status === STATUS.DESCARTADO && c.cancelado_por === 'convidado') texto.appendChild(el('p', 'etiqueta-cancelado', 'Cancelado pelo convidado'));
     if (item && Math.abs(valorEsperado(item, c.partes, c.forma) - c.valor) > TOLERANCIA) {
       texto.appendChild(el('p', 'alerta', 'Valor esperado: ' + moeda.format(valorEsperado(item, c.partes, c.forma))));
@@ -388,6 +393,120 @@
   });
 
   $('#atualizar').addEventListener('click', carregarContribuicoes);
+
+  /* ---------- PIX recebidos (lidos do e-mail do Nubank) ---------- */
+
+  async function carregarPix() {
+    if (!estado.pixDisponivel) return;
+    try {
+      const { data, error } = await sb.from('pix_recebidos').select('*').order('recebido_em', { ascending: false }).limit(LIMITE_PIX);
+      if (error) throw error;
+      estado.pix = (data || []).map(function (x) { x.valor = Number(x.valor); return x; });
+    } catch (falha) {
+      // Sem a tabela (script ainda não instalado) o resto do painel segue normal.
+      estado.pixDisponivel = false;
+      estado.pix = [];
+    }
+  }
+
+  function contribuicaoPorId(id) {
+    return estado.contribuicoes.find(function (c) { return c.id === id; });
+  }
+
+  async function resolverPix(pix, alteracao) {
+    const { error } = await sb.from('pix_recebidos').update(alteracao).eq('id', pix.id);
+    if (error) { mensagem('#msg-geral', 'Não deu para salvar: ' + error.message, true); return false; }
+    return true;
+  }
+
+  /** Liga um PIX em revisão a uma reserva aguardando e confirma a reserva. */
+  async function vincularPix(pix, idContribuicao) {
+    const { error } = await sb.from('contribuicoes').update({ status: STATUS.CONFIRMADO, cancelado_por: null }).eq('id', idContribuicao);
+    if (error) { mensagem('#msg-geral', 'Não deu para confirmar a reserva: ' + error.message, true); return; }
+    if (await resolverPix(pix, { situacao: PIX.CONCILIADO, contribuicao_id: idContribuicao })) await carregarContribuicoes();
+  }
+
+  /** PIX de valor redondo sem reserva: lança como contribuição livre confirmada. */
+  async function lancarPixLivre(pix) {
+    const { data, error } = await sb.from('contribuicoes').insert({
+      presente_id: null, partes: 1, valor: pix.valor, nome: null, status: STATUS.CONFIRMADO, origem: ORIGEM_PAINEL
+    }).select('id').single();
+    if (error) { mensagem('#msg-geral', 'Não deu para lançar: ' + error.message, true); return; }
+    if (await resolverPix(pix, { situacao: PIX.CONCILIADO, contribuicao_id: data.id })) await carregarContribuicoes();
+  }
+
+  function cartaoPix(pix) {
+    const caixa = el('article', 'pix');
+    const topo = el('div', 'pix-topo');
+    topo.appendChild(el('strong', '', moeda.format(pix.valor)));
+    topo.appendChild(el('span', 'dica', dataHora.format(new Date(pix.recebido_em))));
+    caixa.appendChild(topo);
+
+    const contrib = pix.contribuicao_id ? contribuicaoPorId(pix.contribuicao_id) : null;
+    if (pix.situacao === PIX.REVISAR) {
+      caixa.appendChild(el('p', 'motivo', pix.motivo || 'Precisa de revisão'));
+      if (pix.presente_id) caixa.appendChild(el('p', '', 'Presente provável: ' + nomePresente(pix.presente_id)));
+      const acoes = el('div', 'acoes-pix');
+      const pendentes = estado.contribuicoes.filter(function (c) { return c.status === STATUS.RESERVADO && c.forma !== FORMA_NO_DIA; });
+      if (pendentes.length) {
+        const select = el('select');
+        select.setAttribute('aria-label', 'Escolher a reserva deste PIX');
+        const vazio = el('option', '', 'Escolher reserva…');
+        vazio.value = '';
+        select.appendChild(vazio);
+        pendentes.forEach(function (c) {
+          const o = el('option', '', (c.nome || 'Sem nome') + ' · ' + nomePresente(c.presente_id) + ' · ' + moeda.format(c.valor));
+          o.value = c.id;
+          select.appendChild(o);
+        });
+        acoes.appendChild(select);
+        acoes.appendChild(botao('Vincular', '', function () {
+          if (!select.value) { select.focus(); return; }
+          vincularPix(pix, select.value);
+        }));
+      }
+      if (!pix.presente_id) acoes.appendChild(botao('Lançar como contribuição livre', 'fantasma', function () { lancarPixLivre(pix); }));
+      acoes.appendChild(botao('Já resolvi', 'fantasma', async function () {
+        if (await resolverPix(pix, { situacao: PIX.CONCILIADO })) await carregarContribuicoes();
+      }));
+      acoes.appendChild(botao('Não é presente', 'perigo', async function () {
+        if (await resolverPix(pix, { situacao: PIX.IGNORADO })) await carregarContribuicoes();
+      }));
+      caixa.appendChild(acoes);
+      return caixa;
+    }
+
+    let texto;
+    if (pix.situacao === PIX.IGNORADO) texto = 'Marcado como "não é presente".';
+    else if (pix.situacao === PIX.CRIADO) texto = 'PIX sem aviso pelo site: confirmado automaticamente' + (contrib ? ' · ' + nomePresente(contrib.presente_id) + ' · ' + contrib.partes + (contrib.partes === 1 ? ' parte' : ' partes') : '') + '.';
+    else texto = contrib ? 'Confirmado: ' + (contrib.nome || 'sem nome') + ' · ' + nomePresente(contrib.presente_id) + '.' : 'Resolvido no painel.';
+    caixa.appendChild(el('p', '', texto));
+    return caixa;
+  }
+
+  function renderPix() {
+    const revisar = estado.pix.filter(function (x) { return x.situacao === PIX.REVISAR; });
+    const resolvidos = estado.pix.filter(function (x) { return x.situacao !== PIX.REVISAR; });
+    $('#n-revisar').textContent = revisar.length;
+    $('#n-pix-resolvidos').textContent = resolvidos.length;
+
+    const lista = $('#lista-pix-revisar');
+    lista.replaceChildren();
+    if (!estado.pixDisponivel) {
+      $('#pix-auto-estado').textContent = 'A leitura automática ainda não está instalada no banco.';
+    } else if (!estado.pix.length) {
+      $('#pix-auto-estado').textContent = 'Nenhum PIX lido ainda. Depois de instalar o script do Gmail (veja o README, "PIX automático"), eles aparecem aqui.';
+    } else {
+      $('#pix-auto-estado').textContent = 'Os PIX que batem com uma reserva são confirmados sozinhos. Aqui ficam só os que precisam de você.';
+    }
+    if (estado.pix.length && !revisar.length) lista.appendChild(el('p', 'vazio dica', 'Nada para revisar.'));
+    revisar.forEach(function (x) { lista.appendChild(cartaoPix(x)); });
+
+    const alvo = $('#lista-pix-resolvidos');
+    alvo.replaceChildren();
+    resolvidos.forEach(function (x) { alvo.appendChild(cartaoPix(x)); });
+    if (!resolvidos.length) alvo.appendChild(el('p', 'vazio dica', 'Nenhum ainda.'));
+  }
 
   /* ---------- Itens da lista (cadastro) ---------- */
 

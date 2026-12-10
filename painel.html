@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/estilo.css?v=686b3430">
-  <link rel="stylesheet" href="css/painel.css?v=43d65241">
+  <link rel="stylesheet" href="css/painel.css?v=227c3e20">
 </head>
 <body>
   <header class="band painel-topo">
@@ -48,6 +48,7 @@
           <div class="cartao"><span>Aguardando confirmação</span><strong id="n-pendentes">0</strong></div>
           <div class="cartao"><span>Confirmado</span><strong id="n-confirmado">R$ 0</strong></div>
           <div class="cartao"><span>Presentes completos</span><strong id="n-completos">0</strong></div>
+          <div class="cartao"><span>PIX para revisar</span><strong id="n-revisar">0</strong></div>
         </section>
 
         <section class="cartao" aria-labelledby="t-conferir">
@@ -59,6 +60,16 @@
             <button type="submit" class="botao">Conferir</button>
           </form>
           <div class="resultado" id="resultado" aria-live="polite" hidden></div>
+        </section>
+
+        <section class="cartao" aria-labelledby="t-pix-auto">
+          <h2 id="t-pix-auto">PIX recebidos</h2>
+          <p class="dica" id="pix-auto-estado">Os PIX lidos do e-mail do Nubank aparecem aqui. Os que batem com uma reserva são confirmados sozinhos.</p>
+          <div id="lista-pix-revisar" class="lista-contrib"></div>
+          <details class="bloco-interno">
+            <summary>Já resolvidos (<span id="n-pix-resolvidos">0</span>)</summary>
+            <div id="lista-pix-resolvidos" class="lista-contrib"></div>
+          </details>
         </section>
 
         <section aria-labelledby="t-pendentes">
@@ -138,6 +149,6 @@
 
   <script src="js/vendor/supabase.js?v=8596965f"></script>
   <script src="js/config.js?v=e87ea770"></script>
-  <script src="js/painel.js?v=78d91da4"></script>
+  <script src="js/painel.js?v=3e89d513"></script>
 </body>
 </html>

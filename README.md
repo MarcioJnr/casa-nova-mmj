@@ -83,8 +83,9 @@ com um botão para confirmar. PIX sem aviso pelo site é lançado em **Lançar u
 | `supabase/06_catalogo.sql` | Catálogo completo no banco: campos do item, gatilho (código automático e travado, partes ≥ já dadas), `catalogo()` pública, cadastro/edição só para admins |
 | `supabase/07_itens_iniciais.sql` | Carga dos 40 itens iniciais (um `UPDATE` por item, com `SELECT` de conferência antes) |
 | `supabase/08_catalogo_restricoes.sql` | Regras dos campos (nome, cômodo, valor, código único, link `https://`) |
+| `supabase/09_pix_automatico.sql` | Tabela `pix_recebidos`, configuração privada e `registrar_pix_recebido` (conciliação pelos centavos) |
 
-Para montar o banco do zero, rode os scripts em ordem: 01 → 02 → 03 → 04 → 05 → 06 → 07 → 08.
+Para montar o banco do zero, rode os scripts em ordem: 01 → 02 → 03 → 04 → 05 → 06 → 07 → 08 → 09.
 
 - O público só consegue **reservar** (validado no banco, sem passar do total de partes) e **ler as contagens**. Nomes nunca saem do banco para o site.
 - Só e-mails da tabela `admins` leem, confirmam, descartam e lançam.
@@ -100,6 +101,36 @@ Para montar o banco do zero, rode os scripts em ordem: 01 → 02 → 03 → 04 �
 - Redirect URLs: `https://marciojnr.github.io/casa-nova-mmj/painel.html`
 
 O e-mail padrão do Supabase envia poucos links por hora; para dois admins é suficiente.
+
+## PIX automático (e-mail do Nubank)
+
+Um script gratuito no Gmail (Google Apps Script) lê, a cada 5 minutos, os e-mails do Nubank
+**"Recebemos sua transferência via Pix"** e envia **só o valor e a data** para o Supabase.
+O banco confere pelos centavos:
+
+| Situação | Resultado |
+|---|---|
+| Uma reserva aguardando com o mesmo valor | Confirmada sozinha |
+| Centavos de um presente, sem reserva (a pessoa não tocou em "Fiz o PIX") | Criada já confirmada, se houver partes livres |
+| Valor redondo, valor que não fecha, presente sem partes livres, arquivado ou duas reservas iguais | Vai para **PIX recebidos → revisar** no painel |
+
+Segurança:
+- O script só aceita e-mails de `todomundo@nubank.com.br` que **passaram no DMARC** (autenticação verificada pelo próprio Gmail), então e-mail falso não confirma nada.
+- A função do banco exige um **segredo** que fica só nas propriedades do script; no banco fica apenas o hash (SHA-256). O segredo nunca aparece no repositório.
+- Valores redondos nunca viram presente sozinhos (a conta é pessoal; pode ser um PIX qualquer).
+
+### Instalação (uns 5 minutos, uma vez)
+
+1. Entre em **script.google.com** com a conta do Gmail que recebe os e-mails do Nubank → **Novo projeto**.
+2. Apague o conteúdo e cole o arquivo `ferramentas/apps-script/Codigo.gs`. Salve (nome sugerido: "MMJ PIX").
+3. No menu de funções, escolha **testarLeitura** → **Executar** → autorize o acesso ao Gmail.
+   No **Registro de execução** devem aparecer os PIX recentes com valor (ex.: `R$ 1.00`). Se aparecer
+   "NÃO LIDO", me mande a mensagem.
+4. Escolha **configurar** → **Executar**. O registro mostra um `INSERT INTO public.configuracao_privada ...`.
+5. Copie esse SQL e rode **uma vez** no **SQL Editor do Supabase**.
+6. Pronto. Só PIX recebidos **depois** do passo 4 são considerados. Para desligar, rode **desligar**.
+
+O que já foi lido fica com o rótulo **MMJ processado** no Gmail.
 
 ## Itens da lista (pelo painel)
 
