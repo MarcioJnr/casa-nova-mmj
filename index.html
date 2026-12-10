@@ -4,11 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Casa nova MMJ</title>
-  <meta name="claude:search" content="Lista de presentes interativa e minimalista para um chá de casa nova. O visitante toca nos cômodos de uma planta baixa ilustrada, onde dois mascotes passeiam, escolhe um presente ou cotas dele e paga por PIX com QR Code gerado com o valor certo. Os pisos se pintam e os móveis aparecem na planta conforme os presentes chegam. Também chamada de wishlist, lista de chá de casa nova ou lista de presentes com PIX.">
+  <meta name="claude:search" content="Lista de presentes interativa e minimalista para um almoço de casa nova. O visitante toca nos cômodos de uma planta baixa ilustrada, onde dois mascotes passeiam, escolhe um presente ou cotas dele e paga por PIX com QR Code gerado com o valor certo. Os pisos se pintam e os móveis aparecem na planta conforme os presentes chegam. Também chamada de wishlist, lista de chá de casa nova ou lista de presentes com PIX.">
   <meta name="description" content="Nossa lista de presentes de casa nova. Escolha um cômodo, um presente e faça o PIX.">
   <meta name="theme-color" content="#f7f3ec">
-  <meta property="og:title" content="Chá de casa nova · MMJ">
-  <meta property="og:description" content="Escolha um cômodo da nossa casa e ajude a mobiliar ela com um presente.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://marciojnr.github.io/casa-nova-mmj/">
+  <meta property="og:title" content="Chá de casa nova da Maísa e do Márcio">
+  <meta property="og:description" content="Escolha um presente para a nossa casa. É só tocar no cômodo e escolher!">
+  <meta property="og:image" content="https://marciojnr.github.io/casa-nova-mmj/img/previa.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Planta da casa nova com os nomes Maísa e Márcio">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%232b59a6'/%3E%3Ctext x='32' y='41' font-family='Arial' font-weight='700' font-size='22' fill='white' text-anchor='middle'%3EMMJ%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,7 +26,7 @@
   <header class="band topo">
     <div class="miolo">
       <div class="topo-texto">
-        <p class="monograma"><b>MMJ</b>Café da tarde de casa nova</p>
+        <p class="monograma"><b>MMJ</b>Almoço de casa nova</p>
         <h1>Chá de casa nova</h1>
         <p class="casal" id="casal">Maísa &amp; Márcio</p>
         <p class="intro">Sua presença já é o nosso maior presente. Se quiser ajudar a mobiliar a casa, toque num cômodo da planta e escolha um presente. Os maiores estão divididos em partes de R$ 50, e cada presente que chega aparece desenhado na planta.</p>
@@ -34,6 +41,26 @@
       </figure>
     </div>
   </header>
+
+  <section class="band como" aria-labelledby="t-como">
+    <div class="miolo">
+      <h2 id="t-como">Como funciona</h2>
+      <ol class="passos">
+        <li>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="20" width="32" height="22" rx="3"/><rect x="5" y="13" width="38" height="8" rx="2"/><path d="M24 13v29M24 13c-3-6-11-7-11-2s8 2 11 2c3 0 11 3 11-2s-8-4-11 2"/></svg>
+          <div><strong>1. Escolha um presente</strong><p>Toque num cômodo da planta ou role a lista. Os maiores podem ser dados em partes.</p></div>
+        </li>
+        <li>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="4" width="20" height="40" rx="4"/><path d="M21 38h6M19 17l5-5 5 5-5 5zM24 22v6"/></svg>
+          <div><strong>2. Pague com PIX</strong><p>Toque em <b>Copiar código do PIX</b> e cole no app do seu banco. O valor já vem certinho.</p></div>
+        </li>
+        <li>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18"/><path d="M16 24l6 6 11-12"/></svg>
+          <div><strong>3. Toque em "Fiz o PIX"</strong><p>Assim o presente aparece na planta e ninguém dá o mesmo. Prefere entregar no dia? Também pode!</p></div>
+        </li>
+      </ol>
+    </div>
+  </section>
 
   <main>
     <section class="band lista" id="lista" aria-labelledby="titulo-lista">
@@ -75,12 +102,22 @@
   </main>
 
   <footer class="band rodape">
-    <p>Feito com carinho por <strong>MMJ</strong>. A lista é atualizada pela gente depois de cada PIX.</p>
+    <p class="ajuda">Ficou com alguma dúvida? É só chamar o Márcio ou a Maísa no WhatsApp que a gente ajuda.</p>
+    <p>Feito com carinho por <strong>MMJ</strong>.</p>
   </footer>
 
   <dialog id="modal" aria-labelledby="modal-titulo">
     <div class="modal-corpo" id="modal-corpo"></div>
   </dialog>
+
+  <div class="lembrete" id="lembrete" role="region" aria-label="Lembrete do PIX" hidden>
+    <p id="lembrete-texto"></p>
+    <div class="lembrete-acoes">
+      <button type="button" class="botao" id="lembrete-sim">Sim, já fiz</button>
+      <button type="button" class="botao fantasma" id="lembrete-ver">Ver o código de novo</button>
+    </div>
+    <button type="button" class="fechar" id="lembrete-fechar" aria-label="Não vou fazer agora, fechar lembrete">×</button>
+  </div>
 
   <canvas id="confete" aria-hidden="true"></canvas>
 

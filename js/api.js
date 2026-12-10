@@ -39,9 +39,9 @@
   global.Api = {
     /** Lista [{ presente_id, confirmadas, reservadas }]. */
     resumo: function () { return chamar('resumo_partes'); },
-    /** Registra o aviso de PIX do convidado. presenteId nulo = contribuição livre. */
-    reservar: function (presenteId, partes, valor, nome) {
-      return chamar('reservar', { p_presente_id: presenteId, p_partes: partes, p_valor: valor, p_nome: nome || null });
+    /** Registra o aviso do convidado. presenteId nulo = contribuição livre; forma = 'pix' ou 'no_dia'. */
+    reservar: function (presenteId, partes, valor, nome, forma) {
+      return chamar('reservar', { p_presente_id: presenteId, p_partes: partes, p_valor: valor, p_nome: nome || null, p_forma: forma || 'pix' });
     }
   };
 })(window);

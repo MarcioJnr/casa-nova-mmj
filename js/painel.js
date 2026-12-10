@@ -13,6 +13,7 @@
   const ID_LIVRE = '';
   const STATUS = { RESERVADO: 'reservado', CONFIRMADO: 'confirmado', DESCARTADO: 'descartado' };
   const ORIGEM_PAINEL = 'painel';
+  const FORMA_NO_DIA = 'no_dia';
 
   const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
   const dataHora = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -61,9 +62,10 @@
     return codigo > 0 && codigo < CENTAVOS_POR_REAL ? codigo / CENTAVOS_POR_REAL : 0;
   }
 
-  /** Valor esperado do PIX para N partes de um item. */
-  function valorEsperado(item, partes) {
-    return Math.round((valorCota(item) * partes + centavos(item)) * CENTAVOS_POR_REAL) / CENTAVOS_POR_REAL;
+  /** Valor esperado para N partes de um item (entrega no dia não leva os centavos de identificação). */
+  function valorEsperado(item, partes, forma) {
+    const extra = forma === FORMA_NO_DIA ? 0 : centavos(item);
+    return Math.round((valorCota(item) * partes + extra) * CENTAVOS_POR_REAL) / CENTAVOS_POR_REAL;
   }
 
   function presentePorId(id) {
@@ -192,15 +194,16 @@
     texto.appendChild(el('h3', '', (c.nome || 'Sem nome') + ' · ' + nomePresente(c.presente_id)));
     const partes = item ? c.partes + (c.partes === 1 ? ' parte' : ' partes') + ' · ' : '';
     texto.appendChild(el('p', '', partes + dataHora.format(new Date(c.criado_em)) + (c.origem === ORIGEM_PAINEL ? ' · lançado no painel' : '')));
-    if (item && Math.abs(valorEsperado(item, c.partes) - c.valor) > TOLERANCIA) {
-      texto.appendChild(el('p', 'alerta', 'Valor esperado: ' + moeda.format(valorEsperado(item, c.partes))));
+    if (c.forma === FORMA_NO_DIA) texto.appendChild(el('p', 'etiqueta-dia', 'Vai entregar no dia do almoço'));
+    if (item && Math.abs(valorEsperado(item, c.partes, c.forma) - c.valor) > TOLERANCIA) {
+      texto.appendChild(el('p', 'alerta', 'Valor esperado: ' + moeda.format(valorEsperado(item, c.partes, c.forma))));
     }
     caixa.appendChild(texto);
 
     const lado = el('div', 'acoes-contrib');
     lado.appendChild(el('span', 'valor', moeda.format(c.valor)));
     if (c.status === STATUS.RESERVADO) {
-      lado.appendChild(botao('Confirmar', '', function () { mudarStatus(c.id, STATUS.CONFIRMADO); }));
+      lado.appendChild(botao(c.forma === FORMA_NO_DIA ? 'Recebi' : 'Confirmar', '', function () { mudarStatus(c.id, STATUS.CONFIRMADO); }));
       lado.appendChild(botao('Descartar', 'perigo', function () {
         if (window.confirm('Descartar a reserva de ' + (c.nome || 'sem nome') + '? As partes voltam a ficar livres.')) mudarStatus(c.id, STATUS.DESCARTADO);
       }));
@@ -266,7 +269,7 @@
 
     const totalCentavos = Math.round(valor * CENTAVOS_POR_REAL);
     const codigo = totalCentavos % CENTAVOS_POR_REAL;
-    const pendentes = estado.contribuicoes.filter(function (c) { return c.status === STATUS.RESERVADO; });
+    const pendentes = estado.contribuicoes.filter(function (c) { return c.status === STATUS.RESERVADO && c.forma !== FORMA_NO_DIA; });
     let item = null;
     let partes = 1;
 
@@ -301,7 +304,7 @@
       return;
     }
     if (parecidas.length) {
-      caixa.appendChild(el('p', '', (item ? 'Há reservas desse presente' : 'Há contribuições livres') + ' com outro valor. Confira na lista "Aguardando o PIX cair".'));
+      caixa.appendChild(el('p', '', (item ? 'Há reservas desse presente' : 'Há contribuições livres') + ' com outro valor. Confira na lista "Aguardando confirmação".'));
     } else {
       caixa.appendChild(el('p', '', 'Ninguém avisou esse PIX pelo site.'));
     }

@@ -11,6 +11,11 @@
   const CHAVE_NOME = 'mmj-nome';
   const TAMANHO_MAXIMO_NOME = 60;
   const ERRO_SEM_PARTES = 'sem_partes';
+  const CHAVE_PENDENTE = 'mmj-pix-pendente';
+  const VALIDADE_PENDENTE_MS = 6 * 60 * 60 * 1000;
+  const LARGURA_CELULAR = 800;
+  const FORMA_PIX = 'pix';
+  const FORMA_NO_DIA = 'no_dia';
   const PERCENTUAL_TOTAL = 100;
   const TODOS = 'todos';
   const ID_LIVRE = 'livre';
@@ -33,7 +38,7 @@
 
   const $ = function (seletor) { return document.querySelector(seletor); };
 
-  const estado = { dados: null, filtro: TODOS, planta: null, meus: lerMeus(), online: false };
+  const estado = { dados: null, filtro: TODOS, planta: null, meus: lerMeus(), online: false, pendente: null, modalAtual: null };
 
   /** Escapa texto vindo do JSON antes de entrar em HTML. */
   function esc(texto) {
@@ -203,7 +208,7 @@
         + '<p class="preco">' + formatar(p.valor) + '<small>' + esc(detalhe) + '</small></p>'
         + (completo
           ? '<button type="button" class="botao" disabled>Já foi!</button>'
-          : '<button type="button" class="botao" data-presentear="' + esc(p.id) + '">Presentear</button>')
+          : '<button type="button" class="botao" data-presentear="' + esc(p.id) + '">Quero dar este</button>')
         + '</div></article>';
     }).join('');
   }
@@ -249,17 +254,101 @@
     if (typeof modal.close === 'function') modal.close(); else modal.removeAttribute('open');
   }
 
-  /** Abre o modal para um item (com cotas) ou para contribuição livre. */
-  function presentear(item, valorLivre) {
+  /** Celular ou tablet: o QR Code não ajuda, o "copia e cola" vem primeiro. */
+  function ehCelular() {
+    const toque = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    return toque || window.innerWidth < LARGURA_CELULAR;
+  }
+
+  /* ---------- PIX pendente (para lembrar quem volta do app do banco) ---------- */
+
+  function lerPendente() {
+    if (estado.pendente) return estado.pendente;
+    try {
+      const p = JSON.parse(localStorage.getItem(CHAVE_PENDENTE));
+      if (p && Date.now() - p.em < VALIDADE_PENDENTE_MS) return p;
+    } catch (e) { /* sem storage */ }
+    return null;
+  }
+
+  function salvarPendente(p) {
+    estado.pendente = p;
+    try { localStorage.setItem(CHAVE_PENDENTE, JSON.stringify(p)); } catch (e) { /* sem storage */ }
+  }
+
+  function limparPendente() {
+    estado.pendente = null;
+    try { localStorage.removeItem(CHAVE_PENDENTE); } catch (e) { /* sem storage */ }
+    esconderLembrete();
+  }
+
+  function itemPorId(id) {
+    return id ? estado.dados.presentes.find(function (p) { return p.id === id; }) || null : null;
+  }
+
+  function nomeDoPendente(p) {
+    const item = itemPorId(p.itemId);
+    return item ? item.nome : 'sua contribuição';
+  }
+
+  function esconderLembrete() { $('#lembrete').hidden = true; }
+
+  /** Faixa fixa perguntando se a pessoa já fez o PIX (quando o modal está fechado). */
+  function mostrarLembrete() {
+    const p = lerPendente();
+    if (!p || !estado.dados || $('#modal').open) return;
+    $('#lembrete-texto').textContent = 'Já fez o PIX de ' + nomeDoPendente(p) + ' (' + moeda.format(p.total) + ')?';
+    $('#lembrete').hidden = false;
+  }
+
+  /** Ao voltar para a página, lembra de avisar o PIX. */
+  function aoVoltarParaPagina() {
+    if (document.visibilityState === 'hidden') {
+      if ($('#modal').open && estado.modalAtual) salvarPendente(estado.modalAtual);
+      return;
+    }
+    if (!lerPendente()) return;
+    if ($('#modal').open && $('#modal-corpo [data-feito]')) {
+      const voltou = $('#voltou');
+      if (voltou) voltou.hidden = false;
+      const feito = $('#modal-corpo [data-feito]');
+      feito.classList.add('pulsa');
+      feito.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
+    mostrarLembrete();
+  }
+
+  /* ---------- Modal ---------- */
+
+  const PASSOS_CELULAR =
+    '<ol class="passos-pix">'
+    + '<li>Toque no botão <strong>Copiar código do PIX</strong>.</li>'
+    + '<li>Abra o aplicativo do seu banco.</li>'
+    + '<li>Entre em <strong>Pix</strong> e escolha <strong>Pix Copia e Cola</strong>.</li>'
+    + '<li>Cole o código, confira o valor e confirme.</li>'
+    + '<li>Volte aqui e toque em <strong>Fiz o PIX</strong>.</li></ol>';
+
+  const PASSOS_COMPUTADOR =
+    '<ol class="passos-pix">'
+    + '<li>Abra o aplicativo do banco no celular.</li>'
+    + '<li>Entre em <strong>Pix</strong> e escolha <strong>Pagar com QR Code</strong>.</li>'
+    + '<li>Aponte a câmera para o código ao lado, confira o valor e confirme.</li>'
+    + '<li>Volte aqui e toque em <strong>Fiz o PIX</strong>.</li></ol>';
+
+  /** Abre o modal para um item (com partes) ou para contribuição livre. */
+  function presentear(item, valorLivre, quantidadeInicial) {
     const livre = !item;
     const cota = livre ? valorLivre : valorCota(item);
-    const maximo = livre ? 1 : restantes(item);
-    let quantidade = 1;
+    const maximo = livre ? 1 : Math.max(1, restantes(item));
+    let quantidade = Math.min(maximo, Math.max(1, quantidadeInicial || 1));
     let nome = lerNome();
+    const celular = ehCelular();
 
     function montar() {
       const centavos = livre ? 0 : centavosIdentificador(item);
       const total = Math.round((cota * quantidade + centavos) * CENTAVOS_POR_REAL) / CENTAVOS_POR_REAL;
+      const totalNoDia = Math.round(cota * quantidade * CENTAVOS_POR_REAL) / CENTAVOS_POR_REAL;
       const descricao = livre
         ? 'MMJ contribuicao livre'
         : 'MMJ ' + item.nome + (quantidade > 1 ? ' x' + quantidade : '');
@@ -270,49 +359,71 @@
         valor: total,
         descricao: descricao
       });
+      estado.modalAtual = { itemId: livre ? null : item.id, quantidade: quantidade, total: total, valorLivre: livre ? valorLivre : null, em: Date.now() };
+
+      const qr = '<div class="qr" aria-label="QR Code PIX de ' + moeda.format(total) + '">' + gerarQr(codigo) + '</div>';
+      const copiarBotao = '<button type="button" class="botao grande" data-copiar>Copiar código do PIX</button>';
+      const codigoVisivel = '<details class="detalhe" id="detalhe-codigo"><summary>Ver o código</summary><code id="codigo-pix">' + esc(codigo) + '</code></details>';
 
       $('#modal-corpo').innerHTML =
         '<button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>'
         + '<p class="item-comodo">' + (livre ? 'Contribuição livre' : esc(nomeComodo(item.comodo))) + '</p>'
         + '<h2 id="modal-titulo">' + (livre ? 'Valor escolhido por você' : esc(item.nome)) + '</h2>'
         + (!livre && item.cotas > 1
-          ? '<div class="passo"><div><p>Quantas partes?</p><p class="dica">' + formatar(cota) + ' cada · faltam ' + maximo + '</p></div>'
+          ? '<div class="passo"><div><p>Quantas partes?</p><p class="dica">' + formatar(cota) + ' cada · ' + (maximo === 1 ? 'falta 1' : 'faltam ' + maximo) + '</p></div>'
             + '<div class="passo-ctrl"><button type="button" data-menos aria-label="Menos uma parte"' + (quantidade <= 1 ? ' disabled' : '') + '>−</button>'
             + '<output aria-live="polite">' + quantidade + '</output>'
             + '<button type="button" data-mais aria-label="Mais uma parte"' + (quantidade >= maximo ? ' disabled' : '') + '>+</button></div></div>'
           : '')
         + '<p class="total">' + moeda.format(total) + '</p>'
-        + '<div class="qr" aria-label="QR Code PIX de ' + moeda.format(total) + '">' + gerarQr(codigo) + '</div>'
-        + '<div class="copia"><p class="dica">Ou use o PIX copia e cola:</p><code id="codigo-pix">' + esc(codigo) + '</code>'
-        + '<button type="button" class="botao fantasma" data-copiar>Copiar código PIX</button></div>'
-        + '<p class="dica">O valor já vem preenchido.' + (centavos ? ' Os centavos no final ajudam a gente a saber qual foi o presente.' : '')
-        + ' Seu nome aparece pra gente no PIX, e se quiser deixar um recadinho na mensagem, a gente vai adorar.</p>'
+        + (centavos ? '<p class="dica">Os centavos no final ajudam a gente a saber qual foi o presente.</p>' : '')
+        + (celular
+          ? copiarBotao + PASSOS_CELULAR
+            + '<details class="detalhe"><summary>Vai pagar por outro celular? Mostrar QR Code</summary>' + qr + '</details>'
+            + codigoVisivel
+          : '<div class="pix-computador">' + qr + PASSOS_COMPUTADOR + '</div>'
+            + '<button type="button" class="botao fantasma" data-copiar>Copiar código do PIX</button>' + codigoVisivel)
+        + '<p class="voltou" id="voltou" hidden>Voltou do banco? Se o PIX deu certo, é só tocar em <strong>Fiz o PIX</strong> aqui embaixo.</p>'
         + '<label class="campo-nome">Seu nome <span>(opcional, pra gente saber a quem agradecer)</span>'
         + '<input id="nome-pix" type="text" maxlength="' + TAMANHO_MAXIMO_NOME + '" autocomplete="name" value="' + esc(nome) + '"></label>'
-        + '<p class="erro" id="erro-pix" role="alert"></p>'
         + '<div class="acoes"><button type="button" class="botao fantasma" data-fechar>Agora não</button>'
-        + '<button type="button" class="botao" data-feito>Fiz o PIX!</button></div>';
+        + '<button type="button" class="botao" data-feito>Fiz o PIX</button></div>'
+        + (!livre
+          ? '<div class="no-dia"><p>Prefere entregar no dia do almoço, em dinheiro ou o próprio presente?</p>'
+            + '<button type="button" class="botao fantasma" data-no-dia>Vou entregar no dia (' + moeda.format(totalNoDia) + ')</button></div>'
+          : '');
 
       const menos = $('#modal-corpo [data-menos]');
       const mais = $('#modal-corpo [data-mais]');
       if (menos) menos.addEventListener('click', function () { quantidade = Math.max(1, quantidade - 1); montar(); $('#modal-corpo [data-menos]').focus(); });
       if (mais) mais.addEventListener('click', function () { quantidade = Math.min(maximo, quantidade + 1); montar(); $('#modal-corpo [data-mais]').focus(); });
-      $('#modal-corpo [data-copiar]').addEventListener('click', function (e) { copiar(codigo, e.currentTarget); });
+      $('#modal-corpo').querySelectorAll('[data-copiar]').forEach(function (b) {
+        b.addEventListener('click', function (e) {
+          salvarPendente(estado.modalAtual);
+          copiar(codigo, e.currentTarget);
+        });
+      });
       $('#nome-pix').addEventListener('input', function (e) { nome = e.target.value; });
       $('#modal-corpo [data-feito]').addEventListener('click', function (e) {
-        avisarPix(item, quantidade, total, nome.trim(), e.currentTarget);
+        avisarPix(item, quantidade, total, nome.trim(), e.currentTarget, FORMA_PIX);
+      });
+      const noDia = $('#modal-corpo [data-no-dia]');
+      if (noDia) noDia.addEventListener('click', function (e) {
+        avisarPix(item, quantidade, totalNoDia, nome.trim(), e.currentTarget, FORMA_NO_DIA);
       });
     }
 
+    esconderLembrete();
     montar();
     abrirModal();
   }
 
   function copiar(texto, botao) {
-    const original = botao.textContent;
-    function avisar(msg) {
-      botao.textContent = msg;
-      setTimeout(function () { botao.textContent = original; }, TEMPO_FEEDBACK_COPIA_MS);
+    const sucesso = 'Código copiado! Agora abra o app do banco';
+    function avisar(ok) {
+      botao.textContent = ok ? sucesso : 'Não deu para copiar. Toque em "Ver o código" e copie à mão';
+      botao.classList.toggle('copiado', ok);
+      if (!ok) $('#detalhe-codigo').open = true;
     }
     function alternativo() {
       const area = document.createElement('textarea');
@@ -325,47 +436,52 @@
       let ok = false;
       try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
       area.remove();
-      avisar(ok ? 'Copiado!' : 'Selecione o código acima');
+      avisar(ok);
     }
     try {
-      navigator.clipboard.writeText(texto).then(function () { avisar('Copiado!'); }, alternativo);
+      navigator.clipboard.writeText(texto).then(function () { avisar(true); }, alternativo);
     } catch (e) {
       alternativo();
     }
   }
 
-  /** Registra o aviso de PIX no banco e mostra o agradecimento. */
-  function avisarPix(item, quantidade, total, nome, botao) {
-    botao.disabled = true;
-    botao.textContent = 'Registrando…';
+  /** Registra o aviso (PIX feito ou entrega no dia) e mostra o agradecimento. */
+  function avisarPix(item, quantidade, total, nome, botao, forma) {
+    if (botao) {
+      botao.disabled = true;
+      botao.textContent = 'Registrando…';
+    }
     if (nome) salvarNome(nome);
-    Api.reservar(item ? item.id : null, quantidade, total, nome)
+    limparPendente();
+    return Api.reservar(item ? item.id : null, quantidade, total, nome, forma)
       .then(function () {
-        return atualizarResumo().then(function () { concluir(item, quantidade, ''); });
+        return atualizarResumo().then(function () { concluir(item, quantidade, '', forma); });
       }, function (erro) {
         const esgotou = String(erro && erro.message).indexOf(ERRO_SEM_PARTES) >= 0;
         const aviso = esgotou
           ? 'Alguém acabou de reservar essas partes ao mesmo tempo que você. Se o PIX já foi feito, fique tranquilo: a gente vê pelo extrato e acerta tudo.'
           : 'Não conseguimos registrar agora, mas fique tranquilo: a gente vê o seu PIX pelo extrato e marca na lista.';
-        return atualizarResumo().then(function () { concluir(item, quantidade, aviso); });
+        return atualizarResumo().then(function () { concluir(item, quantidade, aviso, forma); });
       });
   }
 
-  function concluir(item, quantidade, aviso) {
+  function concluir(item, quantidade, aviso, forma) {
     if (item) salvarMeu(item.id, quantidade);
+    const texto = aviso || (forma === FORMA_NO_DIA
+      ? 'Reservamos pra você, e o presente já aparece na planta. É só entregar pra gente no dia do almoço. Até lá!'
+      : 'Seu presente já aparece na planta. Assim que o PIX cair, a gente confirma por aqui. Te esperamos no almoço!');
     $('#modal-corpo').innerHTML =
       '<button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>'
       + '<div class="obrigado"><p class="grande">Muito obrigado!</p>'
       + '<h2 id="modal-titulo">A casa ficou um pouquinho mais completa</h2>'
-      + '<p class="dica">' + (aviso ? esc(aviso) : 'Seu presente já aparece na planta. Assim que o PIX cair, a gente confirma por aqui. Te esperamos no café!') + '</p></div>'
+      + '<p class="dica">' + esc(texto) + '</p></div>'
       + '<button type="button" class="botao" data-fechar>Voltar pra lista</button>';
+    abrirModal();
     soltarConfete();
     estado.planta.comemorar();
     estado.planta.falar('Valeu demais!');
     renderGrade();
   }
-
-  /* ---------- Confete ---------- */
 
   /** Fatia de pizza para o confete. */
   function desenharPizza(ctx) {
@@ -463,6 +579,26 @@
     $('#modal').addEventListener('click', function (e) {
       if (e.target.closest('[data-fechar]') || e.target === $('#modal')) fecharModal();
     });
+    $('#modal').addEventListener('close', function () { setTimeout(mostrarLembrete, 0); });
+
+    document.addEventListener('visibilitychange', aoVoltarParaPagina);
+    window.addEventListener('pageshow', aoVoltarParaPagina);
+
+    $('#lembrete-sim').addEventListener('click', function () {
+      const p = lerPendente();
+      if (!p) { esconderLembrete(); return; }
+      esconderLembrete();
+      $('#modal-corpo').innerHTML = '<p class="dica" style="padding:24px 0;text-align:center">Registrando…</p>';
+      abrirModal();
+      avisarPix(itemPorId(p.itemId), p.quantidade, p.total, lerNome(), null, FORMA_PIX);
+    });
+    $('#lembrete-ver').addEventListener('click', function () {
+      const p = lerPendente();
+      if (!p) { esconderLembrete(); return; }
+      const item = itemPorId(p.itemId);
+      presentear(item, item ? null : p.valorLivre, p.quantidade);
+    });
+    $('#lembrete-fechar').addEventListener('click', limparPendente);
 
     $('#form-livre').addEventListener('submit', function (e) {
       e.preventDefault();
@@ -490,6 +626,7 @@
     // O resumo do banco chega em seguida; sem ele, vale o JSON.
     atualizarResumo().then(function () {
       if (!estado.online) requestAnimationFrame(renderProgresso);
+      mostrarLembrete();
     });
   }
 

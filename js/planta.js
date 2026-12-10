@@ -23,7 +23,7 @@
   const COMODOS = [
     { id: 'varanda', nome: 'Varanda', d: 'M0 0H105V245H0Z', caixa: [0, 0, 105, 245], piso: 'deck', rotulo: [78, 236], vertical: true, destino: [52, 175], fala: 'Hora da rede!' },
     { id: 'sala', nome: 'Sala', d: 'M105 0H500V245H505V360H245V245H105Z', caixa: [105, 0, 400, 360], piso: 'madeira', rotulo: [342, 10], destino: DESTINO_PADRAO, fala: 'Sofá, chegamos!' },
-    { id: 'cozinha', nome: 'Cozinha', d: 'M500 0H750V245H500Z', caixa: [500, 0, 250, 245], piso: 'azulejo', rotulo: [508, 206], destino: [698, 238], fala: 'Cheirinho de café!' },
+    { id: 'cozinha', nome: 'Cozinha', d: 'M500 0H750V245H500Z', caixa: [500, 0, 250, 245], piso: 'azulejo', rotulo: [508, 206], destino: [698, 238], fala: 'Cheirinho de almoço!' },
     { id: 'servico', nome: 'Serviço', d: 'M750 0H940V130H750Z', caixa: [750, 0, 190, 130], piso: 'terracota', rotulo: [758, 96], destino: [845, 126], fala: 'Partiu lavar roupa?' },
     { id: 'banheiros', nome: 'Banho', d: 'M0 245H245V360H0Z', caixa: [0, 245, 245, 115], piso: 'azulejo', rotulo: [8, 324], destino: [210, 352], fala: 'Toalha limpa, por favor!' },
     { id: 'banheiros', nome: 'Banho', d: 'M505 245H750V360H505Z', caixa: [505, 245, 245, 115], piso: 'azulejo', rotulo: [513, 324] },

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Telão · Casa nova MMJ</title>
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilo.css">
+  <link rel="stylesheet" href="css/telao.css">
+</head>
+<body class="telao">
+  <main class="telao-grade">
+    <section class="telao-lado">
+      <p class="monograma"><b>MMJ</b>Almoço de casa nova</p>
+      <h1>Maísa &amp; Márcio</h1>
+      <div class="telao-progresso">
+        <p><strong id="pct">0%</strong> da casa montada</p>
+        <div class="barra"><span id="barra"></span></div>
+        <p class="dica" id="legenda">Carregando…</p>
+      </div>
+      <div class="telao-qr">
+        <div class="qr" id="qr-site" aria-label="QR Code da lista de presentes"></div>
+        <p><strong>Quer presentear?</strong><br>Aponte a câmera do celular para o código.</p>
+      </div>
+    </section>
+    <figure class="planta" id="planta"></figure>
+  </main>
+  <p class="aviso-novo" id="aviso-novo" aria-live="polite" hidden>Mais um presente! Obrigado!</p>
+  <button type="button" class="botao fantasma tela-cheia" id="tela-cheia">Tela cheia</button>
+
+  <script src="js/vendor/qrcode.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/moveis.js"></script>
+  <script src="js/planta.js"></script>
+  <script src="js/telao.js"></script>
+</body>
+</html>

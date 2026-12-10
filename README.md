@@ -22,10 +22,23 @@ js/vendor/supabase.js   supabase-js 2.45.4 (MIT), usado só no painel
 js/config.js            URL e chave pública do Supabase
 js/api.js               chamadas públicas (resumo e reserva)
 js/painel.js            painel de administração
+js/telao.js             modo telão
+img/previa.png          imagem de prévia do link (WhatsApp, redes)
 painel.html             painel (sem link no site)
 supabase/               scripts do banco
 data/presentes.json     ✏️ tudo que vocês editam fica aqui
 ```
+
+## Páginas
+
+| Página | Para quê |
+|---|---|
+| `/` | A lista de presentes |
+| `/painel.html` | Painel de vocês (login por link mágico) |
+| `/telao.html` | Modo telão para o almoço: planta grande, progresso, QR Code do site; atualiza sozinho e comemora cada presente novo |
+| `/plaquinha.html` | Plaquinha A5 para imprimir e deixar na mesa, com o QR Code do site |
+
+Nenhuma delas tem link no site; só quem sabe o endereço chega lá.
 
 ## Como as partes são marcadas (Supabase)
 
@@ -33,6 +46,12 @@ data/presentes.json     ✏️ tudo que vocês editam fica aqui
    **listradas** (aguardando o PIX cair) para todo mundo, e o móvel já surge na planta.
 2. Vocês entram em **`/painel.html`** (sem link no site), com o link mágico enviado por e-mail.
 3. Quando o PIX cair, tocam em **Confirmar** (o quadradinho fica cheio) ou **Descartar** (as partes voltam a ficar livres).
+
+Quem prefere **entregar no dia** (dinheiro ou o próprio presente) toca em "Vou entregar no dia": as partes ficam reservadas
+do mesmo jeito e aparecem no painel com a etiqueta "Vai entregar no dia do almoço" e o botão **Recebi**.
+
+No celular, o modal mostra primeiro o botão **Copiar código do PIX** e o passo a passo; o QR Code fica para quem paga por outro aparelho.
+Se a pessoa copiar o código e sair para o app do banco, ao voltar a página lembra de tocar em "Fiz o PIX".
 
 ### Descobrindo de qual presente é cada PIX
 
@@ -53,7 +72,8 @@ com um botão para confirmar. PIX sem aviso pelo site é lançado em **Lançar u
 |---|---|
 | `supabase/01_estrutura.sql` | Tabelas `presentes`, `contribuicoes` e `admins`, funções `reservar` e `resumo_partes`, regras de acesso (RLS) |
 | `supabase/02_presentes.sql` | Catálogo mínimo (id e partes de cada presente), um `INSERT` por linha |
-| `supabase/03_admins.sql` | E-mails que podem entrar no painel |
+| `supabase/03_admins.sql` | Modelo para cadastrar e-mails do painel (os reais ficam só no banco) |
+| `supabase/04_entrega_no_dia.sql` | Coluna `forma` (`pix` ou `no_dia`) e parâmetro `p_forma` em `reservar` |
 
 - O público só consegue **reservar** (validado no banco, sem passar do total de partes) e **ler as contagens**. Nomes nunca saem do banco para o site.
 - Só e-mails da tabela `admins` leem, confirmam, descartam e lançam.

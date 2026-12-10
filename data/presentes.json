@@ -2,7 +2,7 @@
   "casal": {
     "nomes": "Maísa & Márcio",
     "apelido": "MMJ",
-    "evento": "Café da tarde de casa nova"
+    "evento": "Almoço de casa nova"
   },
   "pix": {
     "chave": "deef73ec-f966-4b0c-89ab-d4fe81e235d7",
@@ -21,13 +21,13 @@
   ],
   "presentes": [
     { "id": "cz-jantar", "codigo": 1, "comodo": "cozinha", "nome": "Aparelho de jantar", "descricao": "Pra receber a família inteira à mesa.", "valor": 300, "cotas": 6, "cotasPresenteadas": 0, "link": "https://lista.mercadolivre.com.br/aparelho-de-jantar-20-pecas" },
-    { "id": "cz-facas", "codigo": 2, "comodo": "cozinha", "nome": "Jogo de facas", "descricao": "Afiadas pro pão do café da tarde.", "valor": 150, "cotas": 3, "cotasPresenteadas": 0, "link": "https://lista.mercadolivre.com.br/jogo-de-facas-inox" },
+    { "id": "cz-facas", "codigo": 2, "comodo": "cozinha", "nome": "Jogo de facas", "descricao": "Afiadas pro almoço de domingo.", "valor": 150, "cotas": 3, "cotasPresenteadas": 0, "link": "https://lista.mercadolivre.com.br/jogo-de-facas-inox" },
     { "id": "cz-faqueiro", "codigo": 3, "comodo": "cozinha", "nome": "Faqueiro", "descricao": "Garfo, faca e colher pra todo mundo.", "valor": 150, "cotas": 3, "cotasPresenteadas": 0, "link": "https://lista.mercadolivre.com.br/faqueiro-inox-24-pecas" },
     { "id": "cz-potes", "codigo": 4, "comodo": "cozinha", "nome": "Potes herméticos de vidro", "descricao": "A geladeira organizada que a gente sonha.", "valor": 120, "cotas": 2, "cotasPresenteadas": 0, "link": "https://lista.mercadolivre.com.br/potes-hermeticos-vidro" },
     { "id": "cz-assadeiras", "codigo": 5, "comodo": "cozinha", "nome": "Assadeiras e formas", "descricao": "Bolo de domingo garantido.", "valor": 100, "cotas": 2, "cotasPresenteadas": 0, "link": "https://lista.mercadolivre.com.br/kit-assadeiras-formas" },
     { "id": "cz-tacas", "codigo": 6, "comodo": "cozinha", "nome": "Jogo de taças", "descricao": "Pra brindar a casa nova.", "valor": 80, "cotas": 2, "cotasPresenteadas": 0, "link": "https://lista.mercadolivre.com.br/jogo-de-tacas" },
     { "id": "cz-utensilios", "codigo": 7, "comodo": "cozinha", "nome": "Utensílios de silicone", "descricao": "Concha, espátula, pegador e companhia.", "valor": 70, "cotas": 1, "cotasPresenteadas": 0, "link": "https://lista.mercadolivre.com.br/kit-utensilios-silicone-cozinha" },
-    { "id": "cz-garrafa", "codigo": 8, "comodo": "cozinha", "nome": "Garrafa térmica", "descricao": "O café da tarde não pode esfriar.", "valor": 60, "cotas": 1, "cotasPresenteadas": 0, "link": "https://lista.mercadolivre.com.br/garrafa-termica-cafe" },
+    { "id": "cz-garrafa", "codigo": 8, "comodo": "cozinha", "nome": "Garrafa térmica", "descricao": "Pro cafezinho depois do almoço.", "valor": 60, "cotas": 1, "cotasPresenteadas": 0, "link": "https://lista.mercadolivre.com.br/garrafa-termica-cafe" },
     { "id": "cz-copos", "codigo": 9, "comodo": "cozinha", "nome": "Jogo de copos", "descricao": "Pro suco, pro refri e pro cafezinho gelado.", "valor": 50, "cotas": 1, "cotasPresenteadas": 0, "link": "https://lista.mercadolivre.com.br/jogo-de-copos-vidro" },
     { "id": "cz-tabuas", "codigo": 10, "comodo": "cozinha", "nome": "Tábuas de corte", "descricao": "Uma pra carne, outra pra fruta. Combinado?", "valor": 50, "cotas": 1, "cotasPresenteadas": 0, "link": "https://lista.mercadolivre.com.br/tabua-de-corte" },
     { "id": "cz-panos", "codigo": 11, "comodo": "cozinha", "nome": "Panos de prato", "descricao": "Nunca são demais.", "valor": 40, "cotas": 1, "cotasPresenteadas": 0, "link": "https://lista.mercadolivre.com.br/panos-de-prato-kit" },

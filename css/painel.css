@@ -45,3 +45,4 @@ main .miolo > * + *, #app > * + * { margin-top: 20px; }
   .contrib { grid-template-columns: minmax(0, 1fr); }
   .contrib .acoes-contrib { justify-content: start; }
 }
+.etiqueta-dia { display: inline-block; margin-top: 6px !important; padding: 2px 10px; border-radius: 99px; background: #fdf1d8; color: #7a5410 !important; font-weight: 700; font-size: 14px !important; }
