@@ -125,6 +125,9 @@ button, input { font: inherit; }
 .item-comodo { display: inline-flex; align-items: center; gap: 7px; margin: 0; color: var(--ink2); font-size: 14px; font-weight: 600; }
 .item-comodo::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
 .item-desc { margin: 0; color: var(--ink2); font-size: 16px; flex: 1; }
+.link-loja { width: fit-content; color: var(--azul); font-size: 15px; font-weight: 700; text-underline-offset: 3px; }
+.link-loja::after { content: " ↗"; }
+.link-loja:hover { text-decoration-thickness: 2px; }
 .cotas { display: flex; flex-wrap: wrap; gap: 5px; }
 .cota { width: 18px; height: 18px; border-radius: 5px; box-shadow: inset 0 0 0 1.5px var(--linha); }
 .cota.dada { background: var(--c); box-shadow: none; }
@@ -184,3 +187,15 @@ dialog[open] { animation: sobe .3s cubic-bezier(.2, .8, .2, 1); }
 .obrigado .dica { margin-top: 12px; }
 
 #confete { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+
+/* Conferir PIX */
+.conferir { max-width: 640px; margin-inline: auto; }
+.conferir form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.conferir input { width: 180px; min-height: 48px; padding: 0 14px; border: 1.5px solid var(--linha); border-radius: 12px; background: var(--card); color: var(--ink); font-size: 18px; font-weight: 600; }
+.resultado { margin-top: 20px; padding: 20px 22px; border-radius: var(--raio); background: var(--card); border: 1px solid var(--linha); }
+.resultado strong { font: 600 24px/1.2 Outfit, sans-serif; }
+.tabela { width: 100%; margin-top: 28px; border-collapse: collapse; font-size: 16px; }
+.tabela th, .tabela td { padding: 8px 6px; border-bottom: 1px solid var(--linha); text-align: left; }
+.tabela td.num, .tabela th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -18,6 +18,8 @@
   const CORES_CONFETE = ['#2b59a6', '#c8643b', '#d49a2a', '#4f8f83', '#b65c6f', '#e8dcc7'];
   const CHANCE_PIZZA = 0.18;
   const ATRASO_ROLAGEM_MS = 1500;
+  const CENTAVOS_POR_REAL = 100;
+  const PADRAO_LINK = /^https:\/\//i;
   const COR_PADRAO = '#5b6683';
   const PADRAO_COR = /^#[0-9a-f]{3,8}$/i;
   const TEMPO_FEEDBACK_COPIA_MS = 1800;
@@ -47,6 +49,12 @@
   function salvarMeu(id, cotas) {
     estado.meus[id] = (estado.meus[id] || 0) + cotas;
     try { localStorage.setItem(CHAVE_STORAGE, JSON.stringify(estado.meus)); } catch (e) { /* sem storage, segue a vida */ }
+  }
+
+  /** Centavos que identificam o presente no extrato do PIX (código 1 = R$ 0,01). */
+  function centavosIdentificador(item) {
+    const codigo = Number(item.codigo) || 0;
+    return codigo > 0 && codigo < CENTAVOS_POR_REAL ? codigo / CENTAVOS_POR_REAL : 0;
   }
 
   function valorCota(item) { return Math.round((item.valor / item.cotas) * 100) / 100; }
@@ -148,6 +156,9 @@
         + '<p class="item-comodo">' + esc(nomeComodo(p.comodo)) + '</p>'
         + '<h3>' + esc(p.nome) + '</h3>'
         + '<p class="item-desc">' + esc(p.descricao || '') + '</p>'
+        + (PADRAO_LINK.test(p.link || '')
+          ? '<a class="link-loja" href="' + esc(p.link) + '" target="_blank" rel="noopener noreferrer">Ver um modelo na loja</a>'
+          : '')
         + (meu ? '<p class="selo">Você presenteou</p>' : '')
         + (p.cotas > 1 ? renderCotas(p) : '')
         + '<div class="item-rodape">'
@@ -208,7 +219,8 @@
     let quantidade = 1;
 
     function montar() {
-      const total = Math.round(cota * quantidade * 100) / 100;
+      const centavos = livre ? 0 : centavosIdentificador(item);
+      const total = Math.round((cota * quantidade + centavos) * CENTAVOS_POR_REAL) / CENTAVOS_POR_REAL;
       const descricao = livre
         ? 'MMJ contribuicao livre'
         : 'MMJ ' + item.nome + (quantidade > 1 ? ' x' + quantidade : '');
@@ -234,7 +246,8 @@
         + '<div class="qr" aria-label="QR Code PIX de ' + moeda.format(total) + '">' + gerarQr(codigo) + '</div>'
         + '<div class="copia"><p class="dica">Ou use o PIX copia e cola:</p><code id="codigo-pix">' + esc(codigo) + '</code>'
         + '<button type="button" class="botao fantasma" data-copiar>Copiar código PIX</button></div>'
-        + '<p class="dica">O valor já vem preenchido. Seu nome aparece pra gente no PIX, e se quiser deixar um recadinho na mensagem, a gente vai adorar.</p>'
+        + '<p class="dica">O valor já vem preenchido.' + (centavos ? ' Os centavos no final ajudam a gente a saber qual foi o presente.' : '')
+        + ' Seu nome aparece pra gente no PIX, e se quiser deixar um recadinho na mensagem, a gente vai adorar.</p>'
         + '<div class="acoes"><button type="button" class="botao fantasma" data-fechar>Agora não</button>'
         + '<button type="button" class="botao sol" data-feito>Fiz o PIX!</button></div>';
 
@@ -391,7 +404,7 @@
 
     $('#form-livre').addEventListener('submit', function (e) {
       e.preventDefault();
-      const valor = Math.round(parseFloat(String($('#valor-livre').value).replace(',', '.')) * 100) / 100;
+      const valor = Math.round(parseFloat(String($('#valor-livre').value).replace(',', '.')));
       if (!(valor >= 1)) {
         $('#erro-livre').textContent = 'Digite um valor a partir de R$ 1.';
         return;

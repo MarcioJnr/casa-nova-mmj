@@ -21,6 +21,21 @@ js/vendor/qrcode.js     qrcode-generator 1.4.4 (MIT, Kazuhiko Arase)
 data/presentes.json     ✏️ tudo que vocês editam fica aqui
 ```
 
+## Descobrindo de qual presente é cada PIX
+
+Cada presente tem um `codigo` (1 a 99) que vira os **centavos** do valor do PIX:
+
+- 2 partes do Aparelho de jantar (código 1) → **R$ 100,01**
+- 1 parte do Jogo de facas (código 2) → **R$ 50,02**
+- Valor redondo (sem centavos) → contribuição livre
+
+O valor aparece no extrato de qualquer banco, então não depende da mensagem do PIX.
+Para não precisar fazer conta, abram **`/conferir.html`** (ex.: `https://marciojnr.github.io/casa-nova-mmj/conferir.html`),
+digitem o valor recebido e a página diz o presente e quantas partes. Ela também mostra a tabela de códigos.
+
+> Não mudem o `codigo` de um item depois que a lista for divulgada, senão PIX antigos passam a apontar para outro presente.
+> Item novo ganha o próximo número livre.
+
 ## Marcando um presente como dado
 
 Quando chegar um PIX, abram `data/presentes.json`, achem o item e aumentem `cotasPresenteadas`:
@@ -46,6 +61,8 @@ Cada presente tem:
 | `valor` | valor total em reais |
 | `cotas` | em quantas partes dividir (use `1` para item inteiro). Valor da cota = `valor / cotas` |
 | `cotasPresenteadas` | quantas cotas já foram pagas |
+| `codigo` | número único de 1 a 99, vira os centavos do PIX (não mude depois de divulgar) |
+| `link` | opcional: link do modelo na loja (botão "Ver um modelo na loja"). Hoje são buscas no Mercado Livre; troquem pelo link do produto escolhido |
 
 Para o presente aparecer na planta, ele precisa de um desenho em `js/moveis.js` com o mesmo `id`.
 Item sem desenho funciona normalmente, só não aparece na planta.
