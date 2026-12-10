@@ -1,0 +1,43 @@
+-- Catálogo mínimo (id e quantidade de partes). Mesmo conteúdo do data/presentes.json.
+-- Ao criar um presente novo no JSON, inclua uma linha igual aqui e rode no SQL Editor.
+
+INSERT INTO public.presentes (id, cotas) VALUES ('cz-jantar', 6);
+INSERT INTO public.presentes (id, cotas) VALUES ('cz-facas', 3);
+INSERT INTO public.presentes (id, cotas) VALUES ('cz-faqueiro', 3);
+INSERT INTO public.presentes (id, cotas) VALUES ('cz-potes', 2);
+INSERT INTO public.presentes (id, cotas) VALUES ('cz-assadeiras', 2);
+INSERT INTO public.presentes (id, cotas) VALUES ('cz-tacas', 2);
+INSERT INTO public.presentes (id, cotas) VALUES ('cz-utensilios', 1);
+INSERT INTO public.presentes (id, cotas) VALUES ('cz-garrafa', 1);
+INSERT INTO public.presentes (id, cotas) VALUES ('cz-copos', 1);
+INSERT INTO public.presentes (id, cotas) VALUES ('cz-tabuas', 1);
+INSERT INTO public.presentes (id, cotas) VALUES ('cz-panos', 1);
+INSERT INTO public.presentes (id, cotas) VALUES ('sl-tapete', 6);
+INSERT INTO public.presentes (id, cotas) VALUES ('sl-luminaria', 4);
+INSERT INTO public.presentes (id, cotas) VALUES ('sl-quadros', 3);
+INSERT INTO public.presentes (id, cotas) VALUES ('sl-almofadas', 2);
+INSERT INTO public.presentes (id, cotas) VALUES ('sl-manta', 1);
+INSERT INTO public.presentes (id, cotas) VALUES ('vr-rede', 3);
+INSERT INTO public.presentes (id, cotas) VALUES ('vr-plantas', 2);
+INSERT INTO public.presentes (id, cotas) VALUES ('vr-luzes', 1);
+INSERT INTO public.presentes (id, cotas) VALUES ('st-edredom', 5);
+INSERT INTO public.presentes (id, cotas) VALUES ('st-jogocama', 4);
+INSERT INTO public.presentes (id, cotas) VALUES ('st-espelho', 3);
+INSERT INTO public.presentes (id, cotas) VALUES ('st-travesseiros', 2);
+INSERT INTO public.presentes (id, cotas) VALUES ('qt-cadeira', 12);
+INSERT INTO public.presentes (id, cotas) VALUES ('qt-jogocama', 2);
+INSERT INTO public.presentes (id, cotas) VALUES ('qt-caixas', 2);
+INSERT INTO public.presentes (id, cotas) VALUES ('bh-toalhas', 3);
+INSERT INTO public.presentes (id, cotas) VALUES ('bh-kit', 2);
+INSERT INTO public.presentes (id, cotas) VALUES ('bh-tapetes', 1);
+INSERT INTO public.presentes (id, cotas) VALUES ('sv-aspirador', 8);
+INSERT INTO public.presentes (id, cotas) VALUES ('sv-tabua', 3);
+INSERT INTO public.presentes (id, cotas) VALUES ('sv-ferramentas', 3);
+INSERT INTO public.presentes (id, cotas) VALUES ('sv-varal', 2);
+INSERT INTO public.presentes (id, cotas) VALUES ('sv-cesto', 1);
+INSERT INTO public.presentes (id, cotas) VALUES ('sv-limpeza', 1);
+INSERT INTO public.presentes (id, cotas) VALUES ('ex-rancho', 10);
+INSERT INTO public.presentes (id, cotas) VALUES ('ex-iptu', 6);
+INSERT INTO public.presentes (id, cotas) VALUES ('ex-praia', 4);
+INSERT INTO public.presentes (id, cotas) VALUES ('ex-tapas', 4);
+INSERT INTO public.presentes (id, cotas) VALUES ('ex-pizza', 2);

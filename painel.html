@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel · Casa nova MMJ</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilo.css">
+  <link rel="stylesheet" href="css/painel.css">
+</head>
+<body>
+  <header class="band painel-topo">
+    <div class="miolo painel-cabeca">
+      <div>
+        <p class="monograma"><b>MMJ</b>Painel da lista</p>
+        <h1>Presentes recebidos</h1>
+      </div>
+      <div class="sessao" id="sessao" hidden>
+        <span id="email-sessao"></span>
+        <button type="button" class="botao fantasma" id="sair">Sair</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="band">
+    <div class="miolo">
+      <section class="cartao login" id="login" hidden>
+        <h2>Entrar</h2>
+        <p class="dica">Digite seu e-mail. Vamos mandar um link de acesso; é só tocar nele neste mesmo aparelho.</p>
+        <form id="form-login" novalidate>
+          <label class="sr" for="email">E-mail</label>
+          <input id="email" type="email" autocomplete="email" inputmode="email" placeholder="voce@email.com" required>
+          <button type="submit" class="botao">Enviar link</button>
+        </form>
+        <p class="mensagem" id="msg-login" role="status"></p>
+      </section>
+
+      <section class="cartao" id="sem-acesso" hidden>
+        <h2>Esse e-mail não tem acesso</h2>
+        <p class="dica">Peça para cadastrarem o seu e-mail na tabela <code>admins</code> do Supabase e entre de novo.</p>
+      </section>
+
+      <div id="app" hidden>
+        <section class="numeros" aria-label="Resumo">
+          <div class="cartao"><span>Aguardando confirmação</span><strong id="n-pendentes">0</strong></div>
+          <div class="cartao"><span>Confirmado</span><strong id="n-confirmado">R$ 0</strong></div>
+          <div class="cartao"><span>Presentes completos</span><strong id="n-completos">0</strong></div>
+        </section>
+
+        <section class="cartao" aria-labelledby="t-conferir">
+          <h2 id="t-conferir">Conferir um PIX</h2>
+          <p class="dica">Digite o valor que caiu na conta. Os centavos dizem qual é o presente.</p>
+          <form id="form-conferir" class="linha-form" novalidate>
+            <label class="sr" for="valor-conferir">Valor recebido</label>
+            <input id="valor-conferir" type="text" inputmode="decimal" placeholder="100,01" autocomplete="off">
+            <button type="submit" class="botao">Conferir</button>
+          </form>
+          <div class="resultado" id="resultado" aria-live="polite" hidden></div>
+        </section>
+
+        <section aria-labelledby="t-pendentes">
+          <div class="secao-cabeca">
+            <h2 id="t-pendentes">Aguardando o PIX cair</h2>
+            <button type="button" class="botao fantasma" id="atualizar">Atualizar</button>
+          </div>
+          <div class="lista-contrib" id="lista-pendentes"></div>
+        </section>
+
+        <section class="cartao" aria-labelledby="t-lancar">
+          <h2 id="t-lancar">Lançar um PIX que não foi avisado</h2>
+          <p class="dica">Para quem pagou sem tocar em "Fiz o PIX". Entra direto como confirmado.</p>
+          <form id="form-lancar" class="grade-form" novalidate>
+            <label>Presente<select id="lancar-presente"></select></label>
+            <label>Partes<input id="lancar-partes" type="number" min="1" step="1" value="1"></label>
+            <label>Valor (R$)<input id="lancar-valor" type="text" inputmode="decimal"></label>
+            <label>Nome<input id="lancar-nome" type="text" maxlength="60" placeholder="Opcional"></label>
+            <button type="submit" class="botao">Lançar como confirmado</button>
+          </form>
+          <p class="mensagem" id="msg-lancar" role="status"></p>
+        </section>
+
+        <details class="bloco">
+          <summary>Confirmados (<span id="n-lista-confirmados">0</span>)</summary>
+          <div class="lista-contrib" id="lista-confirmados"></div>
+        </details>
+
+        <details class="bloco">
+          <summary>Descartados (<span id="n-lista-descartados">0</span>)</summary>
+          <div class="lista-contrib" id="lista-descartados"></div>
+        </details>
+      </div>
+
+      <p class="mensagem" id="msg-geral" role="status"></p>
+    </div>
+  </main>
+
+  <script src="js/vendor/supabase.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/painel.js"></script>
+</body>
+</html>

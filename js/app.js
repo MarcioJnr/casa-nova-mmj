@@ -1,12 +1,16 @@
 /**
  * Lista de presentes da casa nova MMJ.
- * Carrega data/presentes.json, desenha a planta, os cards e o modal de PIX.
+ * Carrega data/presentes.json (catálogo) e o resumo de partes do Supabase,
+ * desenha a planta, os cards e o modal de PIX, e registra a reserva do convidado.
  */
 (function () {
   'use strict';
 
   const CAMINHO_DADOS = 'data/presentes.json';
   const CHAVE_STORAGE = 'mmj-meus-presentes';
+  const CHAVE_NOME = 'mmj-nome';
+  const TAMANHO_MAXIMO_NOME = 60;
+  const ERRO_SEM_PARTES = 'sem_partes';
   const PERCENTUAL_TOTAL = 100;
   const TODOS = 'todos';
   const ID_LIVRE = 'livre';
@@ -29,7 +33,7 @@
 
   const $ = function (seletor) { return document.querySelector(seletor); };
 
-  const estado = { dados: null, filtro: TODOS, planta: null, meus: lerMeus() };
+  const estado = { dados: null, filtro: TODOS, planta: null, meus: lerMeus(), online: false };
 
   /** Escapa texto vindo do JSON antes de entrar em HTML. */
   function esc(texto) {
@@ -58,7 +62,39 @@
   }
 
   function valorCota(item) { return Math.round((item.valor / item.cotas) * 100) / 100; }
-  function restantes(item) { return Math.max(0, item.cotas - item.cotasPresenteadas); }
+  function reservadas(item) { return Number(item.reservadas) || 0; }
+  function ocupadas(item) { return Math.min(item.cotas, item.cotasPresenteadas + reservadas(item)); }
+  function restantes(item) { return Math.max(0, item.cotas - ocupadas(item)); }
+
+  function lerNome() {
+    try { return localStorage.getItem(CHAVE_NOME) || ''; } catch (e) { return ''; }
+  }
+
+  function salvarNome(nome) {
+    try { localStorage.setItem(CHAVE_NOME, nome); } catch (e) { /* sem storage */ }
+  }
+
+  /** Aplica o resumo do banco: confirmadas viram "presenteadas" e reservadas ficam à parte. */
+  function aplicarResumo(linhas) {
+    const mapa = {};
+    (linhas || []).forEach(function (l) { mapa[l.presente_id] = l; });
+    estado.dados.presentes.forEach(function (p) {
+      const l = mapa[p.id];
+      p.cotasPresenteadas = l ? Number(l.confirmadas) || 0 : 0;
+      p.reservadas = l ? Number(l.reservadas) || 0 : 0;
+    });
+    estado.online = true;
+  }
+
+  /** Busca o resumo no Supabase; se falhar, mantém os números do JSON. */
+  function atualizarResumo() {
+    return Api.resumo().then(function (linhas) {
+      aplicarResumo(linhas);
+      renderChips();
+      renderGrade();
+      renderProgresso();
+    }, function () { /* sem backend: segue com o JSON */ });
+  }
   function corComodo(id) {
     const c = estado.dados.comodos.find(function (x) { return x.id === id; });
     return c && PADRAO_COR.test(c.cor || '') ? c.cor : COR_PADRAO;
@@ -76,7 +112,7 @@
     let total = 0;
     let dado = 0;
     estado.dados.presentes.forEach(function (p) {
-      const recebido = valorCota(p) * Math.min(p.cotas, p.cotasPresenteadas);
+      const recebido = valorCota(p) * ocupadas(p);
       somas[p.comodo] = somas[p.comodo] || { total: 0, dado: 0 };
       somas[p.comodo].total += p.valor;
       somas[p.comodo].dado += recebido;
@@ -101,7 +137,7 @@
     const nomes = {};
     estado.dados.comodos.forEach(function (c) { nomes[c.id] = c.nome; });
     const itens = {};
-    estado.dados.presentes.forEach(function (p) { itens[p.id] = { cotas: p.cotas, dadas: p.cotasPresenteadas }; });
+    estado.dados.presentes.forEach(function (p) { itens[p.id] = { cotas: p.cotas, dadas: ocupadas(p) }; });
     estado.planta.atualizar(progresso.porComodo, nomes, itens);
   }
 
@@ -122,14 +158,16 @@
   }
 
   function renderCotas(item) {
-    const minhas = estado.meus[item.id] || 0;
+    const confirmadas = Math.min(item.cotas, item.cotasPresenteadas);
+    const total = ocupadas(item);
     let html = '';
     for (let i = 0; i < item.cotas; i++) {
-      const dada = i < item.cotasPresenteadas;
-      const minha = !dada && i < item.cotasPresenteadas + minhas;
-      html += '<span class="cota' + (dada ? ' dada' : '') + (minha ? ' minha' : '') + '"></span>';
+      const classe = i < confirmadas ? ' dada' : (i < total ? ' reservada' : '');
+      html += '<span class="cota' + classe + '"></span>';
     }
-    return '<div class="cotas" aria-label="' + item.cotasPresenteadas + ' de ' + item.cotas + ' cotas presenteadas">' + html + '</div>';
+    const rotulo = confirmadas + ' de ' + item.cotas + ' partes confirmadas'
+      + (total > confirmadas ? ', ' + (total - confirmadas) + ' aguardando o PIX' : '');
+    return '<div class="cotas" role="img" aria-label="' + rotulo + '">' + html + '</div>';
   }
 
   function renderGrade() {
@@ -217,6 +255,7 @@
     const cota = livre ? valorLivre : valorCota(item);
     const maximo = livre ? 1 : restantes(item);
     let quantidade = 1;
+    let nome = lerNome();
 
     function montar() {
       const centavos = livre ? 0 : centavosIdentificador(item);
@@ -248,15 +287,21 @@
         + '<button type="button" class="botao fantasma" data-copiar>Copiar código PIX</button></div>'
         + '<p class="dica">O valor já vem preenchido.' + (centavos ? ' Os centavos no final ajudam a gente a saber qual foi o presente.' : '')
         + ' Seu nome aparece pra gente no PIX, e se quiser deixar um recadinho na mensagem, a gente vai adorar.</p>'
+        + '<label class="campo-nome">Seu nome <span>(opcional, pra gente saber a quem agradecer)</span>'
+        + '<input id="nome-pix" type="text" maxlength="' + TAMANHO_MAXIMO_NOME + '" autocomplete="name" value="' + esc(nome) + '"></label>'
+        + '<p class="erro" id="erro-pix" role="alert"></p>'
         + '<div class="acoes"><button type="button" class="botao fantasma" data-fechar>Agora não</button>'
-        + '<button type="button" class="botao sol" data-feito>Fiz o PIX!</button></div>';
+        + '<button type="button" class="botao" data-feito>Fiz o PIX!</button></div>';
 
       const menos = $('#modal-corpo [data-menos]');
       const mais = $('#modal-corpo [data-mais]');
       if (menos) menos.addEventListener('click', function () { quantidade = Math.max(1, quantidade - 1); montar(); $('#modal-corpo [data-menos]').focus(); });
       if (mais) mais.addEventListener('click', function () { quantidade = Math.min(maximo, quantidade + 1); montar(); $('#modal-corpo [data-mais]').focus(); });
       $('#modal-corpo [data-copiar]').addEventListener('click', function (e) { copiar(codigo, e.currentTarget); });
-      $('#modal-corpo [data-feito]').addEventListener('click', function () { concluir(item, quantidade); });
+      $('#nome-pix').addEventListener('input', function (e) { nome = e.target.value; });
+      $('#modal-corpo [data-feito]').addEventListener('click', function (e) {
+        avisarPix(item, quantidade, total, nome.trim(), e.currentTarget);
+      });
     }
 
     montar();
@@ -289,13 +334,30 @@
     }
   }
 
-  function concluir(item, quantidade) {
+  /** Registra o aviso de PIX no banco e mostra o agradecimento. */
+  function avisarPix(item, quantidade, total, nome, botao) {
+    botao.disabled = true;
+    botao.textContent = 'Registrando…';
+    if (nome) salvarNome(nome);
+    Api.reservar(item ? item.id : null, quantidade, total, nome)
+      .then(function () {
+        return atualizarResumo().then(function () { concluir(item, quantidade, ''); });
+      }, function (erro) {
+        const esgotou = String(erro && erro.message).indexOf(ERRO_SEM_PARTES) >= 0;
+        const aviso = esgotou
+          ? 'Alguém acabou de reservar essas partes ao mesmo tempo que você. Se o PIX já foi feito, fique tranquilo: a gente vê pelo extrato e acerta tudo.'
+          : 'Não conseguimos registrar agora, mas fique tranquilo: a gente vê o seu PIX pelo extrato e marca na lista.';
+        return atualizarResumo().then(function () { concluir(item, quantidade, aviso); });
+      });
+  }
+
+  function concluir(item, quantidade, aviso) {
     if (item) salvarMeu(item.id, quantidade);
     $('#modal-corpo').innerHTML =
       '<button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>'
       + '<div class="obrigado"><p class="grande">Muito obrigado!</p>'
       + '<h2 id="modal-titulo">A casa ficou um pouquinho mais completa</h2>'
-      + '<p class="dica">Assim que o PIX chegar, a gente marca na lista e o presente aparece na planta. Te esperamos no café!</p></div>'
+      + '<p class="dica">' + (aviso ? esc(aviso) : 'Seu presente já aparece na planta. Assim que o PIX cair, a gente confirma por aqui. Te esperamos no café!') + '</p></div>'
       + '<button type="button" class="botao" data-fechar>Voltar pra lista</button>';
     soltarConfete();
     estado.planta.comemorar();
@@ -420,11 +482,15 @@
     estado.planta = Planta.criar($('#planta'), {
       aoSelecionar: function (id) { filtrar(id, true, true); }
     });
+    estado.dados.presentes.forEach(function (p) { p.reservadas = 0; });
     renderJaGanhamos();
     filtrar(TODOS, false, false);
     setTimeout(function () { estado.planta.falar('Bem-vindos!'); }, 900);
     // Pequeno atraso para a planta "encher" com animação depois de desenhada.
-    requestAnimationFrame(function () { requestAnimationFrame(renderProgresso); });
+    // O resumo do banco chega em seguida; sem ele, vale o JSON.
+    atualizarResumo().then(function () {
+      if (!estado.online) requestAnimationFrame(renderProgresso);
+    });
   }
 
   ligarEventos();

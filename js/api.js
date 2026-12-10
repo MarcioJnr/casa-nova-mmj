@@ -1,0 +1,47 @@
+/**
+ * Chamadas públicas ao Supabase (sem biblioteca): resumo das partes e reserva feita pelo convidado.
+ * Expõe window.Api.
+ */
+(function (global) {
+  'use strict';
+
+  const TEMPO_LIMITE_MS = 6000;
+
+  /** Chama uma função RPC do banco e devolve o JSON da resposta. */
+  function chamar(funcao, corpo) {
+    const cfg = global.CONFIG_SUPABASE;
+    if (!cfg || !cfg.url || !cfg.chave) return Promise.reject(new Error('sem_configuracao'));
+
+    const controle = new AbortController();
+    const timer = setTimeout(function () { controle.abort(); }, TEMPO_LIMITE_MS);
+
+    return fetch(cfg.url + '/rest/v1/rpc/' + funcao, {
+      method: 'POST',
+      headers: {
+        apikey: cfg.chave,
+        Authorization: 'Bearer ' + cfg.chave,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(corpo || {}),
+      signal: controle.signal
+    }).then(function (resposta) {
+      clearTimeout(timer);
+      return resposta.json().catch(function () { return null; }).then(function (dados) {
+        if (!resposta.ok) throw new Error((dados && dados.message) || ('http_' + resposta.status));
+        return dados;
+      });
+    }, function (erro) {
+      clearTimeout(timer);
+      throw erro;
+    });
+  }
+
+  global.Api = {
+    /** Lista [{ presente_id, confirmadas, reservadas }]. */
+    resumo: function () { return chamar('resumo_partes'); },
+    /** Registra o aviso de PIX do convidado. presenteId nulo = contribuição livre. */
+    reservar: function (presenteId, partes, valor, nome) {
+      return chamar('reservar', { p_presente_id: presenteId, p_partes: partes, p_valor: valor, p_nome: nome || null });
+    }
+  };
+})(window);

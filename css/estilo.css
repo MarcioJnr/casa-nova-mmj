@@ -131,7 +131,7 @@ button, input { font: inherit; }
 .cotas { display: flex; flex-wrap: wrap; gap: 5px; }
 .cota { width: 18px; height: 18px; border-radius: 5px; box-shadow: inset 0 0 0 1.5px var(--linha); }
 .cota.dada { background: var(--c); box-shadow: none; }
-.cota.minha { background: var(--c); box-shadow: inset 0 0 0 3px var(--ink); }
+.cota.reservada { background: repeating-linear-gradient(45deg, var(--c) 0 3px, transparent 3px 6px); box-shadow: inset 0 0 0 1.5px var(--c); }
 .item-rodape { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .preco { margin: 0; font: 600 23px/1.1 Outfit, sans-serif; white-space: nowrap; }
 .preco small { display: block; font: 600 14px/1.5 "Nunito Sans", sans-serif; color: var(--ink2); }
@@ -199,3 +199,9 @@ dialog[open] { animation: sobe .3s cubic-bezier(.2, .8, .2, 1); }
 .tabela td.num, .tabela th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.legenda { display: inline-flex; align-items: center; gap: 6px; margin-right: 12px; white-space: nowrap; }
+.legenda .cota { display: inline-block; width: 14px; height: 14px; --c: var(--ink2); }
+.campo-nome { display: grid; gap: 6px; font-size: 15px; font-weight: 700; }
+.campo-nome span { font-weight: 400; color: var(--ink2); }
+.campo-nome input { min-height: 48px; padding: 0 14px; border: 1.5px solid var(--linha); border-radius: 12px; background: var(--bg); color: var(--ink); font-size: 17px; }

@@ -18,10 +18,23 @@ js/pix.js               gerador de BR Code (PIX copia e cola, padrão EMV + CRC1
 js/planta.js            planta baixa em SVG, pisos, mascotes e easter eggs
 js/moveis.js            desenhos dos móveis (um por presente, chave = id do presente)
 js/vendor/qrcode.js     qrcode-generator 1.4.4 (MIT, Kazuhiko Arase)
+js/vendor/supabase.js   supabase-js 2.45.4 (MIT), usado só no painel
+js/config.js            URL e chave pública do Supabase
+js/api.js               chamadas públicas (resumo e reserva)
+js/painel.js            painel de administração
+painel.html             painel (sem link no site)
+supabase/               scripts do banco
 data/presentes.json     ✏️ tudo que vocês editam fica aqui
 ```
 
-## Descobrindo de qual presente é cada PIX
+## Como as partes são marcadas (Supabase)
+
+1. O convidado faz o PIX e toca em **"Fiz o PIX"** (pode deixar o nome). As partes aparecem na hora como
+   **listradas** (aguardando o PIX cair) para todo mundo, e o móvel já surge na planta.
+2. Vocês entram em **`/painel.html`** (sem link no site), com o link mágico enviado por e-mail.
+3. Quando o PIX cair, tocam em **Confirmar** (o quadradinho fica cheio) ou **Descartar** (as partes voltam a ficar livres).
+
+### Descobrindo de qual presente é cada PIX
 
 Cada presente tem um `codigo` (1 a 99) que vira os **centavos** do valor do PIX:
 
@@ -29,27 +42,39 @@ Cada presente tem um `codigo` (1 a 99) que vira os **centavos** do valor do PIX:
 - 1 parte do Jogo de facas (código 2) → **R$ 50,02**
 - Valor redondo (sem centavos) → contribuição livre
 
-O valor aparece no extrato de qualquer banco, então não depende da mensagem do PIX.
-Para não precisar fazer conta, abram **`/conferir.html`** (ex.: `https://marciojnr.github.io/casa-nova-mmj/conferir.html`),
-digitem o valor recebido e a página diz o presente e quantas partes. Ela também mostra a tabela de códigos.
+No painel, em **Conferir um PIX**, digitem o valor que caiu: ele mostra o presente, as partes e a reserva correspondente,
+com um botão para confirmar. PIX sem aviso pelo site é lançado em **Lançar um PIX que não foi avisado**.
 
 > Não mudem o `codigo` de um item depois que a lista for divulgada, senão PIX antigos passam a apontar para outro presente.
-> Item novo ganha o próximo número livre.
 
-## Marcando um presente como dado
+### Banco de dados
 
-Quando chegar um PIX, abram `data/presentes.json`, achem o item e aumentem `cotasPresenteadas`:
+| Arquivo | O que faz |
+|---|---|
+| `supabase/01_estrutura.sql` | Tabelas `presentes`, `contribuicoes` e `admins`, funções `reservar` e `resumo_partes`, regras de acesso (RLS) |
+| `supabase/02_presentes.sql` | Catálogo mínimo (id e partes de cada presente), um `INSERT` por linha |
+| `supabase/03_admins.sql` | E-mails que podem entrar no painel |
 
-```json
-{ "id": "cz-jantar", "nome": "Aparelho de jantar", "valor": 300, "cotas": 6, "cotasPresenteadas": 2 }
-```
+- O público só consegue **reservar** (validado no banco, sem passar do total de partes) e **ler as contagens**. Nomes nunca saem do banco para o site.
+- Só e-mails da tabela `admins` leem, confirmam, descartam e lançam.
+- `js/config.js` tem a URL e a chave **anon**, que é pública por definição; quem protege os dados são as regras do banco.
+- Se o Supabase estiver fora do ar ou pausado, o site continua funcionando com os números do `presentes.json`.
+- No plano gratuito o projeto **pausa após ~7 dias sem acesso**. Se acontecer, entrem no dashboard do Supabase e cliquem em *Restore*.
 
-Depois é só commitar e dar push. O GitHub Pages atualiza em cerca de 1 minuto.
-Dá pra fazer pelo celular, editando o arquivo direto no site do GitHub (ícone de lápis).
+### Configuração de login (uma vez, no dashboard do Supabase)
 
-Dica: entre sábado e domingo, atualizem a lista para a família dela ver o que já foi dado.
+**Authentication → URL Configuration**
+
+- Site URL: `https://marciojnr.github.io/casa-nova-mmj/`
+- Redirect URLs: `https://marciojnr.github.io/casa-nova-mmj/painel.html`
+
+O e-mail padrão do Supabase envia poucos links por hora; para dois admins é suficiente.
 
 ## Adicionando ou mudando itens
+
+Item novo: adicione no `presentes.json` **e** rode no SQL Editor uma linha como
+`INSERT INTO public.presentes (id, cotas) VALUES ('novo-id', 3);`
+
 
 Cada presente tem:
 
@@ -60,7 +85,7 @@ Cada presente tem:
 | `nome`, `descricao` | texto do card |
 | `valor` | valor total em reais |
 | `cotas` | em quantas partes dividir (use `1` para item inteiro). Valor da cota = `valor / cotas` |
-| `cotasPresenteadas` | quantas cotas já foram pagas |
+| `cotasPresenteadas` | plano B: só é usado se o Supabase estiver fora do ar (o normal é marcar pelo painel) |
 | `codigo` | número único de 1 a 99, vira os centavos do PIX (não mude depois de divulgar) |
 | `link` | opcional: link do modelo na loja (botão "Ver um modelo na loja"). Hoje são buscas no Mercado Livre; troquem pelo link do produto escolhido |
 
