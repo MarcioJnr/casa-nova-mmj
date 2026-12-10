@@ -190,7 +190,7 @@
     const nomes = {};
     estado.dados.comodos.forEach(function (c) { nomes[c.id] = c.nome; });
     const itens = {};
-    estado.dados.presentes.forEach(function (p) { itens[p.id] = { cotas: p.cotas, dadas: ocupadas(p) }; });
+    estado.dados.presentes.forEach(function (p) { itens[p.id] = { cotas: p.cotas, dadas: ocupadas(p), comodo: p.comodo }; });
     estado.planta.atualizar(progresso.porComodo, nomes, itens);
   }
 
@@ -756,9 +756,34 @@
     });
   }
 
+  /** Converte as linhas do banco para o formato que o site usa. */
+  function itensDoBanco(linhas) {
+    return linhas.map(function (l) {
+      return {
+        id: l.id,
+        codigo: Number(l.codigo),
+        comodo: l.comodo,
+        nome: l.nome,
+        descricao: l.descricao || '',
+        valor: Number(l.valor),
+        cotas: Number(l.cotas),
+        cotasPresenteadas: 0,
+        link: l.link || '',
+        ordem: Number(l.ordem) || 0
+      };
+    });
+  }
+
   ligarEventos();
+  // O JSON traz cômodos, PIX e "já ganhamos" (e a lista de plano B); o catálogo vem do banco.
   fetch(CAMINHO_DADOS, { cache: 'no-store' })
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (dados) {
+      return Api.catalogo().then(function (linhas) {
+        if (Array.isArray(linhas) && linhas.length) dados.presentes = itensDoBanco(linhas);
+        return dados;
+      }, function () { return dados; });
+    })
     .then(iniciar)
     .catch(function () {
       $('#grade').innerHTML = '<p class="vazio">Não conseguimos carregar a lista agora. Atualize a página em instantes.</p>';

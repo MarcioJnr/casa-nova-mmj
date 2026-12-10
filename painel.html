@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/estilo.css?v=686b3430">
-  <link rel="stylesheet" href="css/painel.css?v=098b4ef8">
+  <link rel="stylesheet" href="css/painel.css?v=43d65241">
 </head>
 <body>
   <header class="band painel-topo">
@@ -82,6 +82,22 @@
           <p class="mensagem" id="msg-lancar" role="status"></p>
         </section>
 
+        <section class="cartao" aria-labelledby="t-itens">
+          <div class="secao-cabeca">
+            <h2 id="t-itens">Itens da lista</h2>
+            <button type="button" class="botao" id="novo-item">Novo item</button>
+          </div>
+          <p class="dica">Cadastre, edite ou arquive os presentes. Arquivar tira o item do site, mas mantém o histórico de quem já deu.</p>
+          <label class="sr" for="busca-itens">Buscar item</label>
+          <input id="busca-itens" class="busca" type="search" placeholder="Buscar item…" autocomplete="off">
+          <div id="lista-itens" class="lista-itens"></div>
+          <details class="bloco-interno">
+            <summary>Arquivados (<span id="n-arquivados">0</span>)</summary>
+            <div id="lista-arquivados" class="lista-itens"></div>
+          </details>
+          <p class="mensagem" id="msg-itens" role="status"></p>
+        </section>
+
         <details class="bloco">
           <summary>Confirmados (<span id="n-lista-confirmados">0</span>)</summary>
           <div class="lista-contrib" id="lista-confirmados"></div>
@@ -97,8 +113,31 @@
     </div>
   </main>
 
+  <dialog id="dialogo-item" aria-labelledby="t-dialogo-item">
+    <form id="form-item" class="form-item" novalidate>
+      <button type="button" class="fechar" data-fechar-item aria-label="Fechar">×</button>
+      <h2 id="t-dialogo-item">Novo item</h2>
+      <label>Nome<input id="item-nome" type="text" maxlength="60" required></label>
+      <label>Cômodo<select id="item-comodo"></select></label>
+      <label>Descrição <span>(opcional, até 160 letras)</span><textarea id="item-descricao" maxlength="160" rows="2"></textarea></label>
+      <div class="duas">
+        <label>Valor total (R$)<input id="item-valor" type="text" inputmode="decimal" placeholder="150"></label>
+        <label>Em quantas partes<input id="item-partes" type="number" min="1" max="99" step="1" value="1"></label>
+      </div>
+      <p class="dica" id="item-calculo"></p>
+      <label>Link do modelo <span>(opcional, começando com https://)</span><input id="item-link" type="url" inputmode="url" placeholder="https://"></label>
+      <a class="link-teste" id="item-testar" href="#" target="_blank" rel="noopener noreferrer" hidden>Testar link ↗</a>
+      <label>Ordem na lista <span>(menor aparece antes)</span><input id="item-ordem" type="number" step="1" value="0"></label>
+      <p class="mensagem" id="msg-item" role="alert"></p>
+      <div class="acoes-form">
+        <button type="button" class="botao fantasma" data-fechar-item>Cancelar</button>
+        <button type="submit" class="botao" id="salvar-item">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
   <script src="js/vendor/supabase.js?v=8596965f"></script>
   <script src="js/config.js?v=e87ea770"></script>
-  <script src="js/painel.js?v=3222ed8e"></script>
+  <script src="js/painel.js?v=78d91da4"></script>
 </body>
 </html>

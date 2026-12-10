@@ -24,7 +24,13 @@
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
 
-  const estado = { presentes: [], contribuicoes: [], timer: null, carregado: false };
+  const estado = { presentes: [], comodos: [], contribuicoes: [], timer: null, carregado: false, editando: null };
+  const TAMANHO_MAXIMO_DESCRICAO = 160;
+  const PARTES_MAXIMAS = 99;
+  const VALOR_MAXIMO = 100000;
+  const PASSO_ORDEM = 10;
+  const PADRAO_LINK = /^https:\/\/\S+$/i;
+  const ERRO_PARTES_ABAIXO = 'partes_abaixo_do_usado';
 
   /* ---------- Utilidades ---------- */
 
@@ -139,12 +145,37 @@
 
   /* ---------- Dados ---------- */
 
+  /** Cômodos vêm do JSON; itens vêm do banco (inclusive arquivados). */
   async function carregarCatalogo() {
-    const resposta = await fetch(CAMINHO_DADOS, { cache: 'no-store' });
-    if (!resposta.ok) throw new Error('catalogo_' + resposta.status);
-    const dados = await resposta.json();
-    estado.presentes = dados.presentes || [];
+    if (!estado.comodos.length) {
+      const resposta = await fetch(CAMINHO_DADOS, { cache: 'no-store' });
+      if (!resposta.ok) throw new Error('catalogo_' + resposta.status);
+      const dados = await resposta.json();
+      estado.comodos = dados.comodos || [];
+      estado.presentes = dados.presentes || [];
+      preencherComodos();
+    }
+    let data = null;
+    let error = null;
+    try {
+      const resposta = await sb.from('presentes').select('*').order('ordem', { ascending: true }).order('nome', { ascending: true });
+      data = resposta.data;
+      error = resposta.error;
+    } catch (falha) {
+      error = falha;
+    }
+    // Se os itens do banco falharem, o painel segue com a lista do JSON (reservas continuam funcionando).
+    if (error) { mensagem('#msg-itens', 'Não consegui carregar os itens do banco: ' + (error.message || error), true); }
+    else {
+      estado.presentes = (data || []).map(function (p) {
+        p.valor = Number(p.valor);
+        p.cotas = Number(p.cotas);
+        p.codigo = Number(p.codigo);
+        return p;
+      });
+    }
     preencherSelect();
+    renderItens();
   }
 
   async function carregarContribuicoes() {
@@ -153,11 +184,13 @@
     estado.contribuicoes = (data || []).map(function (c) { c.valor = Number(c.valor); return c; });
     mensagem('#msg-geral', '');
     renderTudo();
+    renderItens();
   }
 
   async function carregarTudo() {
     try {
-      if (!estado.carregado) { await carregarCatalogo(); estado.carregado = true; }
+      await carregarCatalogo();
+      estado.carregado = true;
       await carregarContribuicoes();
     } catch (erro) {
       mensagem('#msg-geral', 'Não consegui carregar a lista de presentes.', true);
@@ -238,7 +271,8 @@
 
     $('#n-pendentes').textContent = pendentes.length;
     $('#n-confirmado').textContent = moeda.format(confirmados.reduce(function (s, c) { return s + c.valor; }, 0));
-    $('#n-completos').textContent = estado.presentes.filter(function (p) { return partesConfirmadas(p.id) >= p.cotas; }).length + ' de ' + estado.presentes.length;
+    const ativos = estado.presentes.filter(function (p) { return p.ativo !== false; });
+    $('#n-completos').textContent = ativos.filter(function (p) { return partesConfirmadas(p.id) >= p.cotas; }).length + ' de ' + ativos.length;
     $('#n-lista-confirmados').textContent = confirmados.length;
     $('#n-lista-descartados').textContent = descartados.length;
 
@@ -253,7 +287,7 @@
     const livre = el('option', '', 'Contribuição livre');
     livre.value = ID_LIVRE;
     select.appendChild(livre);
-    estado.presentes.forEach(function (p) {
+    estado.presentes.filter(function (p) { return p.ativo !== false; }).forEach(function (p) {
       const opcao = el('option', '', p.nome + ' (' + moeda.format(valorCota(p)) + ' cada)');
       opcao.value = p.id;
       select.appendChild(opcao);
@@ -354,6 +388,188 @@
   });
 
   $('#atualizar').addEventListener('click', carregarContribuicoes);
+
+  /* ---------- Itens da lista (cadastro) ---------- */
+
+  function nomeComodo(id) {
+    const c = estado.comodos.find(function (x) { return x.id === id; });
+    return c ? c.nome : id;
+  }
+
+  function preencherComodos() {
+    const select = $('#item-comodo');
+    select.replaceChildren();
+    estado.comodos.forEach(function (c) {
+      const opcao = el('option', '', c.nome);
+      opcao.value = c.id;
+      select.appendChild(opcao);
+    });
+  }
+
+  function linhaItem(p) {
+    const linha = el('div', 'linha-item');
+    const texto = el('div');
+    texto.appendChild(el('strong', '', p.nome));
+    const usadas = partesOcupadas(p.id);
+    const partes = p.cotas > 1 ? p.cotas + ' partes de ' + moeda.format(valorCota(p)) : 'presente inteiro';
+    texto.appendChild(el('p', '', moeda.format(p.valor) + ' · ' + partes + ' · centavos ,' + String(p.codigo).padStart(2, '0') + ' · ' + usadas + '/' + p.cotas + ' dadas'));
+    if (p.link) {
+      const a = el('a', '', p.link);
+      a.href = p.link;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      texto.appendChild(a);
+    } else if (p.comodo !== 'extras') {
+      texto.appendChild(el('p', 'sem-link', 'Sem link do modelo'));
+    }
+    linha.appendChild(texto);
+    const acoes = el('div', 'acoes-contrib');
+    if (p.ativo === false) {
+      acoes.appendChild(botao('Restaurar', 'fantasma', function () { arquivar(p, false); }));
+    } else {
+      acoes.appendChild(botao('Editar', '', function () { abrirItem(p); }));
+      acoes.appendChild(botao('Arquivar', 'perigo', function () { arquivar(p, true); }));
+    }
+    linha.appendChild(acoes);
+    return linha;
+  }
+
+  function renderItens() {
+    const busca = ($('#busca-itens').value || '').trim().toLowerCase();
+    const casa = function (p) {
+      return !busca || (p.nome + ' ' + (p.descricao || '') + ' ' + nomeComodo(p.comodo)).toLowerCase().indexOf(busca) >= 0;
+    };
+    const ativos = estado.presentes.filter(function (p) { return p.ativo !== false && casa(p); });
+    const arquivados = estado.presentes.filter(function (p) { return p.ativo === false && casa(p); });
+
+    const lista = $('#lista-itens');
+    lista.replaceChildren();
+    estado.comodos.forEach(function (c) {
+      const doComodo = ativos.filter(function (p) { return p.comodo === c.id; });
+      if (!doComodo.length) return;
+      lista.appendChild(el('h3', '', c.nome + ' (' + doComodo.length + ')'));
+      doComodo.forEach(function (p) { lista.appendChild(linhaItem(p)); });
+    });
+    if (!ativos.length) lista.appendChild(el('p', 'vazio dica', busca ? 'Nenhum item encontrado.' : 'Nenhum item cadastrado.'));
+
+    const arq = $('#lista-arquivados');
+    arq.replaceChildren();
+    arquivados.forEach(function (p) { arq.appendChild(linhaItem(p)); });
+    if (!arquivados.length) arq.appendChild(el('p', 'vazio dica', 'Nenhum item arquivado.'));
+    $('#n-arquivados').textContent = estado.presentes.filter(function (p) { return p.ativo === false; }).length;
+  }
+
+  function atualizarCalculo() {
+    const valor = lerValor($('#item-valor').value);
+    const partes = parseInt($('#item-partes').value, 10);
+    const alvo = $('#item-calculo');
+    const codigo = estado.editando ? ' Centavos de identificação: ,' + String(estado.editando.codigo).padStart(2, '0') + '.' : ' Os centavos de identificação são gerados ao salvar.';
+    if (!(valor > 0) || !(partes >= 1)) { alvo.textContent = codigo.trim(); return; }
+    const cota = Math.round((valor / partes) * CENTAVOS_POR_REAL) / CENTAVOS_POR_REAL;
+    const exato = Math.abs(cota * partes - valor) < TOLERANCIA;
+    alvo.textContent = (partes > 1 ? 'Cada parte: ' + moeda.format(cota) + '.' : 'Presente inteiro.')
+      + (exato ? '' : ' Dica: um valor que divida certinho pelas partes evita centavos quebrados.') + codigo;
+    const link = $('#item-link').value.trim();
+    $('#item-testar').hidden = !PADRAO_LINK.test(link);
+    if (PADRAO_LINK.test(link)) $('#item-testar').href = link;
+  }
+
+  function abrirItem(p) {
+    estado.editando = p || null;
+    $('#t-dialogo-item').textContent = p ? 'Editar item' : 'Novo item';
+    $('#item-nome').value = p ? p.nome : '';
+    $('#item-comodo').value = p ? p.comodo : (estado.comodos[0] ? estado.comodos[0].id : '');
+    $('#item-descricao').value = p ? (p.descricao || '') : '';
+    $('#item-valor').value = p ? String(p.valor).replace('.', ',') : '';
+    $('#item-partes').value = p ? p.cotas : 1;
+    $('#item-link').value = p ? (p.link || '') : '';
+    $('#item-ordem').value = p ? p.ordem : proximaOrdem($('#item-comodo').value);
+    mensagem('#msg-item', '');
+    $('#salvar-item').disabled = false;
+    atualizarCalculo();
+    $('#dialogo-item').showModal();
+    $('#item-nome').focus();
+  }
+
+  function proximaOrdem(comodo) {
+    const doComodo = estado.presentes.filter(function (p) { return p.comodo === comodo; });
+    const maior = doComodo.reduce(function (m, p) { return Math.max(m, Number(p.ordem) || 0); }, 0);
+    return maior + PASSO_ORDEM;
+  }
+
+  /** Valida o formulário; devolve o objeto para o banco ou uma mensagem de erro. */
+  function lerFormularioItem() {
+    const nome = $('#item-nome').value.trim();
+    const comodo = $('#item-comodo').value;
+    const descricao = $('#item-descricao').value.trim();
+    const valor = Math.round(lerValor($('#item-valor').value) * CENTAVOS_POR_REAL) / CENTAVOS_POR_REAL;
+    const cotas = Number($('#item-partes').value);
+    const link = $('#item-link').value.trim();
+    const ordem = parseInt($('#item-ordem').value, 10) || 0;
+
+    if (!nome) return { erro: 'Dê um nome para o item.' };
+    if (nome.length > 60) return { erro: 'O nome pode ter até 60 letras.' };
+    if (!estado.comodos.some(function (c) { return c.id === comodo; })) return { erro: 'Escolha o cômodo.' };
+    if (descricao.length > TAMANHO_MAXIMO_DESCRICAO) return { erro: 'A descrição pode ter até 160 letras.' };
+    if (!(valor >= 1) || valor > VALOR_MAXIMO) return { erro: 'Digite um valor total a partir de R$ 1.' };
+    if (!Number.isInteger(cotas) || cotas < 1 || cotas > PARTES_MAXIMAS) return { erro: 'As partes devem ser um número inteiro de 1 a 99.' };
+    if (link && !PADRAO_LINK.test(link)) return { erro: 'O link precisa começar com https:// (copie o endereço direto da loja).' };
+    if (estado.editando) {
+      const usadas = partesOcupadas(estado.editando.id);
+      if (cotas < usadas) return { erro: 'Esse item já tem ' + usadas + ' partes reservadas ou confirmadas. Use pelo menos ' + usadas + ' partes.' };
+    }
+    return { dados: { nome: nome, comodo: comodo, descricao: descricao, valor: valor, cotas: cotas, link: link || null, ordem: ordem } };
+  }
+
+  function traduzirErro(msg) {
+    const texto = String(msg || '');
+    if (texto.indexOf(ERRO_PARTES_ABAIXO) >= 0) {
+      const usadas = texto.split(':').pop();
+      return 'Esse item já tem ' + usadas + ' partes reservadas ou confirmadas. Use pelo menos ' + usadas + ' partes.';
+    }
+    if (texto.indexOf('sem_codigo_livre') >= 0) return 'Chegou ao limite de 99 itens cadastrados (os códigos de centavos não são reaproveitados, para não confundir PIX antigos).';
+    if (texto.indexOf('presentes_link_valido') >= 0) return 'O link precisa começar com https://.';
+    return 'Não deu para salvar: ' + texto;
+  }
+
+  $('#form-item').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const lido = lerFormularioItem();
+    if (lido.erro) { mensagem('#msg-item', lido.erro, true); return; }
+    $('#salvar-item').disabled = true;
+    const resposta = estado.editando
+      ? await sb.from('presentes').update(lido.dados).eq('id', estado.editando.id)
+      : await sb.from('presentes').insert(lido.dados);
+    $('#salvar-item').disabled = false;
+    if (resposta.error) { mensagem('#msg-item', traduzirErro(resposta.error.message), true); return; }
+    $('#dialogo-item').close();
+    mensagem('#msg-itens', (estado.editando ? 'Item atualizado: ' : 'Item cadastrado: ') + lido.dados.nome);
+    await carregarCatalogo();
+  });
+
+  async function arquivar(p, arquivarItem) {
+    if (arquivarItem) {
+      const pendentes = estado.contribuicoes.filter(function (c) { return c.presente_id === p.id && c.status === STATUS.RESERVADO; }).length;
+      const aviso = 'Arquivar "' + p.nome + '"? Ele sai do site, mas o histórico de quem já deu continua aqui.'
+        + (pendentes ? '\n\nAtenção: há ' + pendentes + ' reserva(s) aguardando confirmação para esse item.' : '');
+      if (!window.confirm(aviso)) return;
+    }
+    const { error } = await sb.from('presentes').update({ ativo: !arquivarItem }).eq('id', p.id);
+    if (error) { mensagem('#msg-itens', traduzirErro(error.message), true); return; }
+    mensagem('#msg-itens', (arquivarItem ? 'Arquivado: ' : 'Restaurado: ') + p.nome);
+    await carregarCatalogo();
+  }
+
+  $('#novo-item').addEventListener('click', function () { abrirItem(null); });
+  $('#form-item').addEventListener('input', function () { mensagem('#msg-item', ''); });
+  $('#busca-itens').addEventListener('input', renderItens);
+  ['#item-valor', '#item-partes', '#item-link'].forEach(function (s) { $(s).addEventListener('input', atualizarCalculo); });
+  $('#item-comodo').addEventListener('change', function () {
+    if (!estado.editando) $('#item-ordem').value = proximaOrdem($('#item-comodo').value);
+  });
+  document.querySelectorAll('[data-fechar-item]').forEach(function (b) {
+    b.addEventListener('click', function () { $('#dialogo-item').close(); });
+  });
 
   /* ---------- Início ---------- */
 

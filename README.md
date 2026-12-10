@@ -80,6 +80,11 @@ com um botão para confirmar. PIX sem aviso pelo site é lançado em **Lançar u
 | `supabase/03_admins.sql` | Modelo para cadastrar e-mails do painel (os reais ficam só no banco) |
 | `supabase/04_entrega_no_dia.sql` | Coluna `forma` (`pix` ou `no_dia`) e parâmetro `p_forma` em `reservar` |
 | `supabase/05_cancelar_reserva.sql` | Funções `cancelar_reserva` e `situacao_reservas` e coluna `cancelado_por` |
+| `supabase/06_catalogo.sql` | Catálogo completo no banco: campos do item, gatilho (código automático e travado, partes ≥ já dadas), `catalogo()` pública, cadastro/edição só para admins |
+| `supabase/07_itens_iniciais.sql` | Carga dos 40 itens iniciais (um `UPDATE` por item, com `SELECT` de conferência antes) |
+| `supabase/08_catalogo_restricoes.sql` | Regras dos campos (nome, cômodo, valor, código único, link `https://`) |
+
+Para montar o banco do zero, rode os scripts em ordem: 01 → 02 → 03 → 04 → 05 → 06 → 07 → 08.
 
 - O público só consegue **reservar** (validado no banco, sem passar do total de partes) e **ler as contagens**. Nomes nunca saem do banco para o site.
 - Só e-mails da tabela `admins` leem, confirmam, descartam e lançam.
@@ -96,7 +101,21 @@ com um botão para confirmar. PIX sem aviso pelo site é lançado em **Lançar u
 
 O e-mail padrão do Supabase envia poucos links por hora; para dois admins é suficiente.
 
-## Adicionando ou mudando itens
+## Itens da lista (pelo painel)
+
+Os itens agora ficam no banco e são cuidados em **Itens da lista**, no painel:
+
+- **Novo item / Editar:** nome, cômodo, descrição, valor total, em quantas partes, link do modelo e ordem.
+  O painel mostra o valor de cada parte e avisa se o valor não divide certinho.
+- **Código dos centavos:** gerado sozinho no cadastro (próximo número livre) e travado depois, para um PIX antigo nunca apontar para outro item.
+- **Partes:** não dá para ficar abaixo do que já foi reservado ou confirmado.
+- **Arquivar:** tira o item do site (e o desenho da planta), mas mantém o histórico; dá para restaurar.
+- Itens novos aparecem na planta como um presentinho genérico no cômodo (os 40 originais têm desenho próprio em `js/moveis.js`).
+
+O `presentes.json` continua guardando cômodos, dados do PIX e "Já ganhamos", e a lista de itens dele vira só o **plano B**
+(usada se o Supabase estiver fora do ar; pode ficar desatualizada).
+
+## Adicionando ou mudando itens (modo antigo, plano B)
 
 Item novo: adicione no `presentes.json` **e** rode no SQL Editor uma linha como
 `INSERT INTO public.presentes (id, cotas) VALUES ('novo-id', 3);`

@@ -48,7 +48,7 @@
       total += p.valor;
       dado += recebido;
       partes += ocupadas(p);
-      itens[p.id] = { cotas: p.cotas, dadas: ocupadas(p) };
+      itens[p.id] = { cotas: p.cotas, dadas: ocupadas(p), comodo: p.comodo };
     });
     Object.keys(somas).forEach(function (id) {
       porComodo[id] = somas[id].total ? (somas[id].dado / somas[id].total) * PERCENTUAL_TOTAL : 0;
@@ -75,7 +75,10 @@
   }
 
   function atualizar() {
-    return Api.resumo().then(function (linhas) { aplicar(linhas); render(true); }, function () { /* tenta de novo depois */ });
+    // Recarrega o catálogo junto: itens cadastrados ou arquivados no painel aparecem/somem durante o almoço.
+    return comCatalogo(estado.dados)
+      .then(function () { return Api.resumo(); })
+      .then(function (linhas) { aplicar(linhas); render(true); }, function () { /* tenta de novo depois */ });
   }
 
   function passear() {
@@ -100,8 +103,21 @@
     $('#tela-cheia').hidden = true;
   });
 
+  /** Catálogo do banco (itens ativos); se falhar, fica a lista do JSON. */
+  function comCatalogo(dados) {
+    return Api.catalogo().then(function (linhas) {
+      if (Array.isArray(linhas) && linhas.length) {
+        dados.presentes = linhas.map(function (l) {
+          return { id: l.id, comodo: l.comodo, nome: l.nome, valor: Number(l.valor), cotas: Number(l.cotas), cotasPresenteadas: 0 };
+        });
+      }
+      return dados;
+    }, function () { return dados; });
+  }
+
   fetch(CAMINHO_DADOS, { cache: 'no-store' })
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(comCatalogo)
     .then(function (dados) {
       estado.dados = dados;
       estado.planta = Planta.criar($('#planta'), { aoSelecionar: function (id) { estado.planta.irPara(id); } });

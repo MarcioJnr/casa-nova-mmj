@@ -31,6 +31,23 @@
     { id: 'quarto', nome: 'Quarto', d: 'M370 360H750V620H370Z', caixa: [370, 360, 380, 260], piso: 'madeira', rotulo: [600, 368], destino: [455, 530], fala: 'Escritório do dev!' }
   ];
 
+  // Lugares livres em cada cômodo para itens cadastrados pelo painel (sem desenho próprio).
+  const VAGAS_GENERICAS = {
+    sala: [[300, 300], [360, 300], [420, 300], [470, 300], [300, 335], [360, 335]],
+    cozinha: [[725, 215], [690, 95], [545, 80], [725, 175]],
+    varanda: [[22, 172]],
+    suite: [[285, 420], [285, 470], [30, 440], [30, 500]],
+    quarto: [[485, 440], [485, 500], [620, 425], [735, 435]],
+    banheiros: [[150, 292], [655, 300]],
+    servico: [[775, 240], [775, 300], [775, 360], [775, 420]]
+  };
+  const NS_SVG = 'http://www.w3.org/2000/svg';
+  const PRESENTE_GENERICO =
+    '<rect x="-11" y="-7" width="22" height="16" rx="2" fill="#d9774f" stroke="#a5532f" stroke-width="1.5"/>'
+    + '<rect x="-13" y="-11" width="26" height="6" rx="2" fill="#c0504d" stroke="#8e3533" stroke-width="1.5"/>'
+    + '<line x1="0" y1="-11" x2="0" y2="9" stroke="#fff" stroke-width="3"/>'
+    + '<path d="M0 -11C-4 -18 -11 -16 -7 -12ZM0 -11C4 -18 11 -16 7 -12Z" fill="#8e3533"/>';
+
   const FALAS_EXTRAS = { todos: 'Bem-vindos!', extras: 'Obrigado pelo carinho!' };
 
   const PADROES =
@@ -231,10 +248,43 @@
         });
         medirRotulos();
 
+        // Itens sem desenho próprio (cadastrados pelo painel) ganham um presente genérico numa vaga do cômodo.
+        const grupoMoveis = svg.querySelector('.moveis');
+        const existentes = {};
+        const manter = {};
+        grupoMoveis.querySelectorAll('.vaga-generica').forEach(function (v) {
+          existentes[v.firstChild.getAttribute('data-movel')] = v;
+        });
+        const usadas = {};
+        Object.keys(estadoItens).forEach(function (id) {
+          if (global.Moveis.ITENS[id]) return;
+          const vagas = VAGAS_GENERICAS[estadoItens[id].comodo];
+          const indice = usadas[estadoItens[id].comodo] || 0;
+          if (!vagas || indice >= vagas.length) return;
+          usadas[estadoItens[id].comodo] = indice + 1;
+          let vaga = existentes[id];
+          if (!vaga) {
+            vaga = document.createElementNS(NS_SVG, 'g');
+            vaga.setAttribute('class', 'vaga-generica');
+            const movel = document.createElementNS(NS_SVG, 'g');
+            movel.setAttribute('class', 'movel pendente');
+            movel.setAttribute('data-movel', id);
+            movel.innerHTML = PRESENTE_GENERICO;
+            vaga.appendChild(movel);
+            grupoMoveis.appendChild(vaga);
+          }
+          vaga.setAttribute('transform', 'translate(' + vagas[indice][0] + ' ' + vagas[indice][1] + ')');
+          manter[id] = true;
+        });
+        Object.keys(existentes).forEach(function (id) { if (!manter[id]) existentes[id].remove(); });
+
         let ordem = 0;
         svg.querySelectorAll('.movel').forEach(function (g) {
           const item = estadoItens[g.dataset.movel];
-          const estado = !item || item.dadas <= 0 ? 'pendente' : (item.dadas >= item.cotas ? 'completo' : 'parcial');
+          // Item arquivado ou fora do catálogo: o desenho some da planta.
+          g.style.display = item ? '' : 'none';
+          if (!item) return;
+          const estado = item.dadas <= 0 ? 'pendente' : (item.dadas >= item.cotas ? 'completo' : 'parcial');
           g.setAttribute('class', 'movel ' + estado);
           if (estado === 'completo') g.style.animationDelay = (ordem++ * ATRASO_MOVEL_MS) + 'ms';
         });
