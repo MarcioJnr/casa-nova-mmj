@@ -522,16 +522,20 @@
   }
 
   function concluir(item, quantidade, aviso, forma, idReserva) {
+    // Se o PIX já tinha sido lido do e-mail, o aviso foi ligado a ele e já está confirmado.
+    const jaConfirmado = typeof idReserva === 'string' && estado.situacao[idReserva] === STATUS_CONFIRMADO;
     const texto = aviso || (forma === FORMA_NO_DIA
       ? 'Reservamos pra você, e o presente já aparece na planta. É só entregar pra gente no dia do almoço. Até lá!'
-      : 'Seu presente já aparece na planta. Assim que o PIX cair, a gente confirma por aqui. Te esperamos no almoço!');
+      : jaConfirmado
+        ? 'Seu PIX já chegou por aqui e o presente está confirmado na planta. Te esperamos no almoço!'
+        : 'Seu presente já aparece na planta. Assim que o PIX cair, a gente confirma por aqui. Te esperamos no almoço!');
     $('#modal-corpo').innerHTML =
       '<button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>'
       + '<div class="obrigado"><p class="grande">Muito obrigado!</p>'
       + '<h2 id="modal-titulo">A casa ficou um pouquinho mais completa</h2>'
       + '<p class="dica">' + esc(texto) + '</p></div>'
       + '<button type="button" class="botao" data-fechar>Voltar pra lista</button>'
-      + (typeof idReserva === 'string' && idReserva
+      + (typeof idReserva === 'string' && idReserva && !jaConfirmado
         ? '<button type="button" class="link-botao centro" data-cancelar="' + esc(idReserva) + '">Mudou de ideia? Cancelar</button>'
         : '');
     abrirModal();
