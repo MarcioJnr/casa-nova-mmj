@@ -42,6 +42,10 @@
     /** Registra o aviso do convidado. presenteId nulo = contribuição livre; forma = 'pix' ou 'no_dia'. */
     reservar: function (presenteId, partes, valor, nome, forma) {
       return chamar('reservar', { p_presente_id: presenteId, p_partes: partes, p_valor: valor, p_nome: nome || null, p_forma: forma || 'pix' });
-    }
+    },
+    /** Cancela uma reserva do próprio convidado (só se ainda estiver aguardando). Devolve true/false. */
+    cancelar: function (id) { return chamar('cancelar_reserva', { p_id: id }); },
+    /** Situação das reservas guardadas neste navegador. */
+    situacao: function (ids) { return chamar('situacao_reservas', { p_ids: ids }); }
   };
 })(window);

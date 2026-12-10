@@ -165,7 +165,8 @@
   }
 
   async function mudarStatus(id, status) {
-    const { error } = await sb.from('contribuicoes').update({ status: status }).eq('id', id);
+    const alteracao = { status: status, cancelado_por: status === STATUS.DESCARTADO ? 'painel' : null };
+    const { error } = await sb.from('contribuicoes').update(alteracao).eq('id', id);
     if (error) { mensagem('#msg-geral', 'Não deu para salvar: ' + error.message, true); return false; }
     await carregarContribuicoes();
     return true;
@@ -195,6 +196,7 @@
     const partes = item ? c.partes + (c.partes === 1 ? ' parte' : ' partes') + ' · ' : '';
     texto.appendChild(el('p', '', partes + dataHora.format(new Date(c.criado_em)) + (c.origem === ORIGEM_PAINEL ? ' · lançado no painel' : '')));
     if (c.forma === FORMA_NO_DIA) texto.appendChild(el('p', 'etiqueta-dia', 'Vai entregar no dia do almoço'));
+    if (c.status === STATUS.DESCARTADO && c.cancelado_por === 'convidado') texto.appendChild(el('p', 'etiqueta-cancelado', 'Cancelado pelo convidado'));
     if (item && Math.abs(valorEsperado(item, c.partes, c.forma) - c.valor) > TOLERANCIA) {
       texto.appendChild(el('p', 'alerta', 'Valor esperado: ' + moeda.format(valorEsperado(item, c.partes, c.forma))));
     }

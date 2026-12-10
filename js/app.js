@@ -7,7 +7,10 @@
   'use strict';
 
   const CAMINHO_DADOS = 'data/presentes.json';
-  const CHAVE_STORAGE = 'mmj-meus-presentes';
+  const CHAVE_RESERVAS = 'mmj-minhas-reservas';
+  const STATUS_RESERVADO = 'reservado';
+  const STATUS_CONFIRMADO = 'confirmado';
+  const STATUS_DESCARTADO = 'descartado';
   const CHAVE_NOME = 'mmj-nome';
   const TAMANHO_MAXIMO_NOME = 60;
   const ERRO_SEM_PARTES = 'sem_partes';
@@ -38,7 +41,7 @@
 
   const $ = function (seletor) { return document.querySelector(seletor); };
 
-  const estado = { dados: null, filtro: TODOS, planta: null, meus: lerMeus(), online: false, pendente: null, modalAtual: null };
+  const estado = { dados: null, filtro: TODOS, planta: null, minhas: lerMinhas(), situacao: {}, online: false, pendente: null, modalAtual: null };
 
   /** Escapa texto vindo do JSON antes de entrar em HTML. */
   function esc(texto) {
@@ -51,13 +54,56 @@
     return Number.isInteger(valor) ? moedaCurta.format(valor) : moeda.format(valor);
   }
 
-  function lerMeus() {
-    try { return JSON.parse(localStorage.getItem(CHAVE_STORAGE)) || {}; } catch (e) { return {}; }
+  /* ---------- Reservas deste navegador (o id é a "chave" para cancelar) ---------- */
+
+  function lerMinhas() {
+    try {
+      const lista = JSON.parse(localStorage.getItem(CHAVE_RESERVAS));
+      return Array.isArray(lista) ? lista : [];
+    } catch (e) { return []; }
   }
 
-  function salvarMeu(id, cotas) {
-    estado.meus[id] = (estado.meus[id] || 0) + cotas;
-    try { localStorage.setItem(CHAVE_STORAGE, JSON.stringify(estado.meus)); } catch (e) { /* sem storage, segue a vida */ }
+  function gravarMinhas() {
+    try { localStorage.setItem(CHAVE_RESERVAS, JSON.stringify(estado.minhas)); } catch (e) { /* sem storage */ }
+  }
+
+  function adicionarMinha(reserva) {
+    estado.minhas.push(reserva);
+    estado.situacao[reserva.id] = STATUS_RESERVADO;
+    gravarMinhas();
+  }
+
+  function removerMinha(id) {
+    estado.minhas = estado.minhas.filter(function (r) { return r.id !== id; });
+    delete estado.situacao[id];
+    gravarMinhas();
+  }
+
+  /** Reservas deste navegador que ainda valem (aguardando ou confirmadas). */
+  function minhasDoItem(itemId) {
+    return estado.minhas.filter(function (r) {
+      const s = estado.situacao[r.id] || STATUS_RESERVADO;
+      return r.itemId === itemId && s !== STATUS_DESCARTADO;
+    });
+  }
+
+  /** Pergunta ao banco a situação das reservas guardadas e esquece as descartadas. */
+  function atualizarSituacao() {
+    const ids = estado.minhas.map(function (r) { return r.id; });
+    if (!ids.length) return Promise.resolve();
+    return Api.situacao(ids).then(function (linhas) {
+      const vistos = {};
+      (linhas || []).forEach(function (l) { vistos[l.id] = l.status; });
+      estado.minhas = estado.minhas.filter(function (r) { return vistos[r.id] && vistos[r.id] !== STATUS_DESCARTADO; });
+      estado.situacao = {};
+      estado.minhas.forEach(function (r) { estado.situacao[r.id] = vistos[r.id]; });
+      gravarMinhas();
+    }, function () { /* sem backend: mantém o que tem */ });
+  }
+
+  function descreverReserva(r) {
+    const partes = r.partes > 1 ? r.partes + ' partes' : (r.itemId ? '1 parte' : moeda.format(r.valor || 0));
+    return partes + (r.forma === FORMA_NO_DIA ? ' · entrega no dia' : ' · PIX aguardando confirmação');
   }
 
   /** Centavos que identificam o presente no extrato do PIX (código 1 = R$ 0,01). */
@@ -93,8 +139,10 @@
 
   /** Busca o resumo no Supabase; se falhar, mantém os números do JSON. */
   function atualizarResumo() {
-    return Api.resumo().then(function (linhas) {
+    return Promise.all([Api.resumo(), atualizarSituacao()]).then(function (respostas) {
+      const linhas = respostas[0];
       aplicarResumo(linhas);
+      renderMinhasLivres();
       renderChips();
       renderGrade();
       renderProgresso();
@@ -191,7 +239,7 @@
     $('#grade').innerHTML = lista.map(function (p) {
       const falta = restantes(p);
       const completo = falta === 0;
-      const meu = estado.meus[p.id];
+      const minhas = minhasDoItem(p.id);
       const detalhe = p.cotas > 1
         ? p.cotas + ' partes de ' + formatar(valorCota(p))
         : 'Presente inteiro';
@@ -202,7 +250,12 @@
         + (PADRAO_LINK.test(p.link || '')
           ? '<a class="link-loja" href="' + esc(p.link) + '" target="_blank" rel="noopener noreferrer">Ver um modelo na loja</a>'
           : '')
-        + (meu ? '<p class="selo">Você presenteou</p>' : '')
+        + minhas.map(function (r) {
+          return estado.situacao[r.id] === STATUS_CONFIRMADO
+            ? '<p class="selo">Seu presente foi confirmado. Obrigado!</p>'
+            : '<div class="minha"><p>Você reservou ' + esc(descreverReserva(r)) + '</p>'
+              + '<button type="button" class="link-botao" data-cancelar="' + esc(r.id) + '">Mudei de ideia</button></div>';
+        }).join('')
         + (p.cotas > 1 ? renderCotas(p) : '')
         + '<div class="item-rodape">'
         + '<p class="preco">' + formatar(p.valor) + '<small>' + esc(detalhe) + '</small></p>'
@@ -454,8 +507,11 @@
     if (nome) salvarNome(nome);
     limparPendente();
     return Api.reservar(item ? item.id : null, quantidade, total, nome, forma)
-      .then(function () {
-        return atualizarResumo().then(function () { concluir(item, quantidade, '', forma); });
+      .then(function (id) {
+        if (typeof id === 'string' && id) {
+          adicionarMinha({ id: id, itemId: item ? item.id : null, partes: quantidade, valor: total, forma: forma, em: Date.now() });
+        }
+        return atualizarResumo().then(function () { concluir(item, quantidade, '', forma, id); });
       }, function (erro) {
         const esgotou = String(erro && erro.message).indexOf(ERRO_SEM_PARTES) >= 0;
         const aviso = esgotou
@@ -465,8 +521,7 @@
       });
   }
 
-  function concluir(item, quantidade, aviso, forma) {
-    if (item) salvarMeu(item.id, quantidade);
+  function concluir(item, quantidade, aviso, forma, idReserva) {
     const texto = aviso || (forma === FORMA_NO_DIA
       ? 'Reservamos pra você, e o presente já aparece na planta. É só entregar pra gente no dia do almoço. Até lá!'
       : 'Seu presente já aparece na planta. Assim que o PIX cair, a gente confirma por aqui. Te esperamos no almoço!');
@@ -475,12 +530,78 @@
       + '<div class="obrigado"><p class="grande">Muito obrigado!</p>'
       + '<h2 id="modal-titulo">A casa ficou um pouquinho mais completa</h2>'
       + '<p class="dica">' + esc(texto) + '</p></div>'
-      + '<button type="button" class="botao" data-fechar>Voltar pra lista</button>';
+      + '<button type="button" class="botao" data-fechar>Voltar pra lista</button>'
+      + (typeof idReserva === 'string' && idReserva
+        ? '<button type="button" class="link-botao centro" data-cancelar="' + esc(idReserva) + '">Mudou de ideia? Cancelar</button>'
+        : '');
     abrirModal();
     soltarConfete();
     estado.planta.comemorar();
     estado.planta.falar('Valeu demais!');
     renderGrade();
+  }
+
+  /* ---------- Cancelar ("Mudei de ideia") ---------- */
+
+  function nomeDaReserva(r) {
+    const item = itemPorId(r.itemId);
+    return item ? item.nome : 'sua contribuição livre';
+  }
+
+  function mensagemModal(titulo, texto) {
+    $('#modal-corpo').innerHTML =
+      '<button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>'
+      + '<h2 id="modal-titulo">' + esc(titulo) + '</h2>'
+      + '<p class="dica">' + esc(texto) + '</p>'
+      + '<button type="button" class="botao" data-fechar>Voltar pra lista</button>';
+    abrirModal();
+  }
+
+  /** Pede confirmação e cancela a reserva deste navegador. */
+  function pedirCancelamento(id) {
+    const r = estado.minhas.find(function (x) { return x.id === id; });
+    if (!r) return;
+    const aviso = r.forma === FORMA_NO_DIA
+      ? 'As partes voltam a ficar livres para outras pessoas.'
+      : 'As partes voltam a ficar livres para outras pessoas. Se você já fez o PIX, não precisa cancelar: a gente confirma assim que ele cair.';
+    $('#modal-corpo').innerHTML =
+      '<button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>'
+      + '<h2 id="modal-titulo">Cancelar a reserva?</h2>'
+      + '<p>' + esc(nomeDaReserva(r)) + ': ' + esc(descreverReserva(r)) + '.</p>'
+      + '<p class="dica">' + esc(aviso) + '</p>'
+      + '<div class="acoes"><button type="button" class="botao fantasma" data-fechar>Manter reserva</button>'
+      + '<button type="button" class="botao perigo" data-confirmar-cancelar>Sim, cancelar</button></div>';
+    abrirModal();
+    $('#modal-corpo [data-confirmar-cancelar]').addEventListener('click', function (e) {
+      const b = e.currentTarget;
+      b.disabled = true;
+      b.textContent = 'Cancelando…';
+      Api.cancelar(id).then(function (cancelou) {
+        if (cancelou === true) {
+          removerMinha(id);
+          return atualizarResumo().then(function () {
+            mensagemModal('Reserva cancelada', 'Tudo certo, as partes voltaram para a lista. Se quiser, é só escolher outro presente.');
+          });
+        }
+        return atualizarResumo().then(function () {
+          mensagemModal('Essa reserva já foi confirmada', 'A gente já confirmou esse presente por aqui. Se quiser mudar alguma coisa, é só chamar a gente no WhatsApp.');
+        });
+      }, function () {
+        mensagemModal('Não deu para cancelar agora', 'Verifique a internet e tente de novo em instantes, ou chame a gente no WhatsApp.');
+      });
+    });
+  }
+
+  /** Contribuições livres avisadas neste navegador (aparecem no cartão "qualquer valor"). */
+  function renderMinhasLivres() {
+    const alvo = $('#minhas-livres');
+    const livres = estado.minhas.filter(function (r) { return !r.itemId; });
+    alvo.innerHTML = livres.map(function (r) {
+      return estado.situacao[r.id] === STATUS_CONFIRMADO
+        ? '<p class="selo">Sua contribuição de ' + esc(moeda.format(r.valor || 0)) + ' foi confirmada. Obrigado!</p>'
+        : '<div class="minha"><p>Você avisou uma contribuição de ' + esc(moeda.format(r.valor || 0)) + '</p>'
+          + '<button type="button" class="link-botao" data-cancelar="' + esc(r.id) + '">Mudei de ideia</button></div>';
+    }).join('');
   }
 
   /** Fatia de pizza para o confete. */
@@ -580,6 +701,11 @@
       if (e.target.closest('[data-fechar]') || e.target === $('#modal')) fecharModal();
     });
     $('#modal').addEventListener('close', function () { setTimeout(mostrarLembrete, 0); });
+
+    document.addEventListener('click', function (e) {
+      const alvo = e.target.closest('[data-cancelar]');
+      if (alvo) pedirCancelamento(alvo.dataset.cancelar);
+    });
 
     document.addEventListener('visibilitychange', aoVoltarParaPagina);
     window.addEventListener('pageshow', aoVoltarParaPagina);

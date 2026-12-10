@@ -53,6 +53,11 @@ do mesmo jeito e aparecem no painel com a etiqueta "Vai entregar no dia do almo�
 No celular, o modal mostra primeiro o botão **Copiar código do PIX** e o passo a passo; o QR Code fica para quem paga por outro aparelho.
 Se a pessoa copiar o código e sair para o app do banco, ao voltar a página lembra de tocar em "Fiz o PIX".
 
+**Mudou de ideia?** Enquanto a reserva estiver aguardando, o convidado vê no card "Você reservou…" e pode tocar em
+**Mudei de ideia** para cancelar (as partes voltam a ficar livres). Depois que vocês confirmam, só o painel desfaz.
+O id da reserva fica salvo só no navegador de quem reservou e funciona como chave; se a pessoa trocar de celular,
+vocês descartam pelo painel. No painel, essas aparecem em "Descartados" como "Cancelado pelo convidado".
+
 ### Descobrindo de qual presente é cada PIX
 
 Cada presente tem um `codigo` (1 a 99) que vira os **centavos** do valor do PIX:
@@ -74,6 +79,7 @@ com um botão para confirmar. PIX sem aviso pelo site é lançado em **Lançar u
 | `supabase/02_presentes.sql` | Catálogo mínimo (id e partes de cada presente), um `INSERT` por linha |
 | `supabase/03_admins.sql` | Modelo para cadastrar e-mails do painel (os reais ficam só no banco) |
 | `supabase/04_entrega_no_dia.sql` | Coluna `forma` (`pix` ou `no_dia`) e parâmetro `p_forma` em `reservar` |
+| `supabase/05_cancelar_reserva.sql` | Funções `cancelar_reserva` e `situacao_reservas` e coluna `cancelado_por` |
 
 - O público só consegue **reservar** (validado no banco, sem passar do total de partes) e **ler as contagens**. Nomes nunca saem do banco para o site.
 - Só e-mails da tabela `admins` leem, confirmam, descartam e lançam.
