@@ -14,6 +14,12 @@
   const CHAVE_NOME = 'mmj-nome';
   const TAMANHO_MAXIMO_NOME = 60;
   const ERRO_SEM_PARTES = 'sem_partes';
+  const ERRO_LIMITE = 'limite_reservas';
+  const ERRO_ENCERRADA = 'lista_encerrada';
+  const LIMITE_AGUARDANDO_POR_NAVEGADOR = 5;
+  const PERCENTUAL_COMPLETO = 100;
+  const URL_SITE = 'https://marciojnr.github.io/casa-nova-mmj/';
+  const TITULO_EVENTO = 'Almoço de casa nova da Maísa e do Márcio';
   const CHAVE_PENDENTE = 'mmj-pix-pendente';
   const VALIDADE_PENDENTE_MS = 6 * 60 * 60 * 1000;
   const LARGURA_CELULAR = 800;
@@ -41,7 +47,7 @@
 
   const $ = function (seletor) { return document.querySelector(seletor); };
 
-  const estado = { dados: null, filtro: TODOS, planta: null, minhas: lerMinhas(), situacao: {}, online: false, pendente: null, modalAtual: null };
+  const estado = { config: null, dados: null, filtro: TODOS, planta: null, minhas: lerMinhas(), situacao: {}, online: false, pendente: null, modalAtual: null };
 
   /** Escapa texto vindo do JSON antes de entrar em HTML. */
   function esc(texto) {
@@ -187,6 +193,7 @@
     $('#legenda-geral').textContent = completos === 0
       ? 'Nenhum presente completo ainda. Quem vai ser o primeiro?'
       : completos + ' de ' + estado.dados.presentes.length + ' presentes completos. Obrigado!';
+    $('#aviso-completa').hidden = !(progresso.geral >= PERCENTUAL_COMPLETO) || listaEncerrada();
     const nomes = {};
     estado.dados.comodos.forEach(function (c) { nomes[c.id] = c.nome; });
     const itens = {};
@@ -261,7 +268,9 @@
         + '<p class="preco">' + formatar(p.valor) + '<small>' + esc(detalhe) + '</small></p>'
         + (completo
           ? '<button type="button" class="botao" disabled>Já foi!</button>'
-          : '<button type="button" class="botao" data-presentear="' + esc(p.id) + '">Quero dar este</button>')
+          : listaEncerrada()
+            ? '<button type="button" class="botao" disabled>Lista encerrada</button>'
+            : '<button type="button" class="botao" data-presentear="' + esc(p.id) + '">Quero dar este</button>')
         + '</div></article>';
     }).join('');
   }
@@ -498,8 +507,25 @@
     }
   }
 
+  function listaEncerrada() {
+    return !!(estado.config && estado.config.lista_encerrada);
+  }
+
+  function aguardandoNesteNavegador() {
+    return estado.minhas.filter(function (r) { return (estado.situacao[r.id] || STATUS_RESERVADO) === STATUS_RESERVADO; }).length;
+  }
+
   /** Registra o aviso (PIX feito ou entrega no dia) e mostra o agradecimento. */
   function avisarPix(item, quantidade, total, nome, botao, forma) {
+    const jaPago = 'Se você já fez o PIX, fique tranquilo: ele é reconhecido automaticamente pelo valor.';
+    if (listaEncerrada()) {
+      mensagemModal('A lista foi encerrada', 'Muito obrigado pelo carinho! ' + jaPago);
+      return Promise.resolve();
+    }
+    if (aguardandoNesteNavegador() >= LIMITE_AGUARDANDO_POR_NAVEGADOR) {
+      mensagemModal('Você já tem várias reservas aguardando', 'Assim que os PIX delas chegarem, dá para reservar mais. ' + jaPago);
+      return Promise.resolve();
+    }
     if (botao) {
       botao.disabled = true;
       botao.textContent = 'Registrando…';
@@ -513,7 +539,14 @@
         }
         return atualizarResumo().then(function () { concluir(item, quantidade, '', forma, id); });
       }, function (erro) {
-        const esgotou = String(erro && erro.message).indexOf(ERRO_SEM_PARTES) >= 0;
+        const texto = String(erro && erro.message);
+        if (texto.indexOf(ERRO_ENCERRADA) >= 0 || texto.indexOf(ERRO_LIMITE) >= 0) {
+          return carregarConfig().then(function () {
+            mensagemModal(texto.indexOf(ERRO_ENCERRADA) >= 0 ? 'A lista foi encerrada' : 'Muitas reservas aguardando nesta conexão',
+              (texto.indexOf(ERRO_ENCERRADA) >= 0 ? 'Muito obrigado pelo carinho! ' : 'Espere os PIX anteriores chegarem ou fale com a gente no WhatsApp. ') + jaPago);
+          });
+        }
+        const esgotou = texto.indexOf(ERRO_SEM_PARTES) >= 0;
         const aviso = esgotou
           ? 'Alguém acabou de reservar essas partes ao mesmo tempo que você. Se o PIX já foi feito, fique tranquilo: a gente vê pelo extrato e acerta tudo.'
           : 'Não conseguimos registrar agora, mas fique tranquilo: a gente vê o seu PIX pelo extrato e marca na lista.';
@@ -742,6 +775,53 @@
     });
   }
 
+  /* ---------- Data do almoço, agenda, lista encerrada e mural ---------- */
+
+  function detalhesAgenda() {
+    return 'Almoço de casa nova da Maísa e do Márcio. Lista de presentes: ' + URL_SITE;
+  }
+
+  function renderEvento() {
+    const c = estado.config;
+    const temData = !!(c && Evento.partes(c.data_evento));
+    $('#data-evento').hidden = !temData;
+    $('#agenda').hidden = !temData;
+    if (temData) {
+      $('#data-evento').textContent = Evento.descrever(c.data_evento, c.horario);
+      $('#agenda-google').href = Evento.linkGoogle({ data: c.data_evento, horario: c.horario, titulo: TITULO_EVENTO, detalhes: detalhesAgenda() });
+    }
+    const encerrada = listaEncerrada();
+    $('#aviso-encerrada').hidden = !encerrada;
+    document.body.classList.toggle('lista-encerrada', encerrada);
+  }
+
+  function baixarIcs() {
+    const c = estado.config;
+    if (!c) return;
+    const conteudo = Evento.conteudoIcs({ data: c.data_evento, horario: c.horario, titulo: TITULO_EVENTO, detalhes: detalhesAgenda() });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([conteudo], { type: 'text/calendar;charset=utf-8' }));
+    link.download = 'almoco-casa-nova-mmj.ics';
+    document.body.appendChild(link);
+    link.click();
+    setTimeout(function () { URL.revokeObjectURL(link.href); link.remove(); }, 1000);
+  }
+
+  function carregarConfig() {
+    return Api.configuracao().then(function (linhas) {
+      if (Array.isArray(linhas) && linhas[0]) estado.config = linhas[0];
+      renderEvento();
+      if (estado.dados) renderGrade();
+    }, function () { /* sem banco: sem data e lista aberta */ });
+  }
+
+  function carregarMural() {
+    return Api.mural().then(function (fotos) {
+      const qtd = Mural.render($('#fotos'), fotos, function (id) { const i = itemPorId(id); return i ? i.nome : ''; });
+      $('#mural').hidden = qtd === 0;
+    }, function () { /* sem fotos */ });
+  }
+
   function iniciar(dados) {
     estado.dados = dados;
     $('#casal').textContent = dados.casal.nomes;
@@ -758,6 +838,7 @@
       if (!estado.online) requestAnimationFrame(renderProgresso);
       mostrarLembrete();
     });
+    carregarMural();
   }
 
   /** Converte as linhas do banco para o formato que o site usa. */
@@ -779,6 +860,8 @@
   }
 
   ligarEventos();
+  $('#agenda-ics').addEventListener('click', baixarIcs);
+  carregarConfig();
   // O JSON traz cômodos, PIX e "já ganhamos" (e a lista de plano B); o catálogo vem do banco.
   fetch(CAMINHO_DADOS, { cache: 'no-store' })
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })

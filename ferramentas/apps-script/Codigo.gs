@@ -9,6 +9,11 @@
  *   1. Cole este arquivo num projeto novo em script.google.com.
  *   2. Rode configurar() e autorize o acesso ao Gmail.
  *   3. Copie o SQL que aparece no registro de execução e rode no SQL Editor do Supabase.
+ *   4. Rode testarAviso() para autorizar o envio dos e-mails de aviso.
+ *
+ * Avisos por e-mail: vão para o seu próprio e-mail. Para avisar mais alguém, crie em
+ * Configurações do projeto > Propriedades do script a propriedade NOTIFICAR com os
+ * e-mails separados por vírgula (eles ficam só aqui, fora do repositório).
  */
 
 const SUPABASE_URL = 'https://snwceqjlngorakrpkqjs.supabase.co';
@@ -24,6 +29,8 @@ const INTERVALO_MINUTOS = 5;
 const MAXIMO_CONVERSAS = 50;
 const MAXIMO_IDS_GUARDADOS = 300;
 const HTTP_OK_MAXIMO = 299;
+const URL_PAINEL = 'https://marciojnr.github.io/casa-nova-mmj/painel.html';
+const PROP_NOTIFICAR = 'NOTIFICAR';
 
 const PROP_SEGREDO = 'SEGREDO_PIX';
 const PROP_INICIO = 'INICIO';
@@ -54,14 +61,26 @@ function configurar() {
     + 'A partir de agora, PIX recebidos depois de ' + props.getProperty(PROP_INICIO) + ' serão conferidos a cada ' + INTERVALO_MINUTOS + ' minutos.');
 }
 
-/** Executada pelo gatilho: envia ao Supabase os PIX novos. */
+/** Executada pelo gatilho: envia ao Supabase os PIX novos e dá o sinal de vida. */
 function verificarPix() {
   const props = PropertiesService.getScriptProperties();
   const segredo = props.getProperty(PROP_SEGREDO);
   if (!segredo) throw new Error('Rode configurar() primeiro.');
+  let erro = null;
+  try {
+    processarPix(props, segredo);
+  } catch (e) {
+    erro = String(e && e.message ? e.message : e);
+    Logger.log('Erro na verificação: ' + erro);
+  }
+  registrarBatimento(segredo, erro);
+}
+
+function processarPix(props, segredo) {
   const inicio = new Date(props.getProperty(PROP_INICIO) || 0);
   const processados = JSON.parse(props.getProperty(PROP_PROCESSADOS) || '[]');
   const rotulo = obterRotulo();
+  const falhas = [];
 
   GmailApp.search(consulta(), 0, MAXIMO_CONVERSAS).forEach(function (conversa) {
     let tudoCerto = true;
@@ -76,11 +95,14 @@ function verificarPix() {
       }
       const resposta = enviar(segredo, id, leitura.valor, msg.getDate());
       if (resposta.ok) {
-        Logger.log('PIX ' + id + ' de R$ ' + leitura.valor.toFixed(2) + ': ' + resposta.situacao);
+        const detalhe = typeof resposta.situacao === 'object' && resposta.situacao ? resposta.situacao : { situacao: resposta.situacao };
+        Logger.log('PIX ' + id + ' de R$ ' + leitura.valor.toFixed(2) + ': ' + detalhe.situacao);
         processados.push(id);
+        if (!detalhe.repetido) avisar(detalhe, leitura.valor);
       } else {
         // Não marca como processado: tenta de novo na próxima rodada.
         tudoCerto = false;
+        falhas.push(resposta.erro);
         Logger.log('Falha ao enviar ' + id + ': ' + resposta.erro);
       }
     });
@@ -88,6 +110,13 @@ function verificarPix() {
   });
 
   props.setProperty(PROP_PROCESSADOS, JSON.stringify(processados.slice(-MAXIMO_IDS_GUARDADOS)));
+  if (falhas.length) throw new Error('Falha ao enviar ' + falhas.length + ' PIX: ' + falhas[0]);
+}
+
+/** Manda um e-mail de teste (e pede a autorização de envio na primeira vez). */
+function testarAviso() {
+  avisar({ situacao: 'conciliado', presente: 'Teste do aviso', partes: 1, nome: 'Você' }, 1);
+  Logger.log('E-mail de teste enviado para: ' + destinatarios());
 }
 
 /** Só lê e mostra os PIX encontrados, sem enviar nada. Bom para conferir antes de ligar. */
@@ -106,6 +135,55 @@ function desligar() {
     .filter(function (g) { return g.getHandlerFunction() === 'verificarPix'; })
     .forEach(function (g) { ScriptApp.deleteTrigger(g); });
   Logger.log('Verificação automática desligada.');
+}
+
+/* ---------- Avisos e sinal de vida ---------- */
+
+function destinatarios() {
+  const extras = PropertiesService.getScriptProperties().getProperty(PROP_NOTIFICAR);
+  return extras && extras.trim() ? extras.trim() : Session.getEffectiveUser().getEmail();
+}
+
+function emReais(valor) {
+  return 'R$ ' + Number(valor).toFixed(2).replace('.', ',');
+}
+
+/** E-mail curto: presente confirmado ou PIX para revisar. */
+function avisar(detalhe, valor) {
+  const quantidade = detalhe.partes ? ' (' + detalhe.partes + (detalhe.partes === 1 ? ' parte' : ' partes') + ')' : '';
+  let assunto;
+  let corpo;
+  if (detalhe.situacao === 'conciliado' || detalhe.situacao === 'criado') {
+    const quem = detalhe.nome ? detalhe.nome : 'sem nome (a pessoa não avisou pelo site)';
+    assunto = 'Presente confirmado: ' + (detalhe.presente || 'contribuição livre') + quantidade;
+    corpo = emReais(valor) + ' confirmado automaticamente.\nDe: ' + quem + '\n\nPainel: ' + URL_PAINEL;
+  } else if (detalhe.situacao === 'revisar') {
+    assunto = 'PIX para revisar: ' + emReais(valor);
+    corpo = (detalhe.motivo || 'Precisa de revisão.') + (detalhe.presente ? '\nPresente provável: ' + detalhe.presente : '')
+      + '\n\nResolva em "PIX recebidos" no painel: ' + URL_PAINEL;
+  } else {
+    return;
+  }
+  try {
+    MailApp.sendEmail({ to: destinatarios(), subject: '[MMJ] ' + assunto, body: corpo });
+  } catch (e) {
+    Logger.log('Não deu para mandar o aviso: ' + e);
+  }
+}
+
+/** Avisa o banco que o script está vivo (e o último erro, se houve). */
+function registrarBatimento(segredo, erro) {
+  try {
+    UrlFetchApp.fetch(SUPABASE_URL + '/rest/v1/rpc/registrar_batimento', {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { apikey: SUPABASE_CHAVE_PUBLICA, Authorization: 'Bearer ' + SUPABASE_CHAVE_PUBLICA },
+      payload: JSON.stringify({ p_segredo: segredo, p_erro: erro }),
+      muteHttpExceptions: true
+    });
+  } catch (e) {
+    Logger.log('Sem sinal de vida: ' + e);
+  }
 }
 
 /* ---------- Funções de apoio ---------- */

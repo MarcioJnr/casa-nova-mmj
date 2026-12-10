@@ -35,7 +35,7 @@ data/presentes.json     ✏️ tudo que vocês editam fica aqui
 |---|---|
 | `/` | A lista de presentes |
 | `/painel.html` | Painel de vocês (login por link mágico) |
-| `/telao.html` | Modo telão para o almoço: planta grande, progresso, QR Code do site; atualiza sozinho e comemora cada presente novo |
+| `/telao.html` | Modo telão (opcional, sem manutenção): planta grande, progresso e QR Code do site |
 | `/plaquinha.html` | Plaquinha A5 para imprimir e deixar na mesa, com o QR Code do site |
 
 Nenhuma delas tem link no site; só quem sabe o endereço chega lá.
@@ -86,8 +86,11 @@ com um botão para confirmar. PIX sem aviso pelo site é lançado em **Lançar u
 | `supabase/09_pix_automatico.sql` | Tabela `pix_recebidos`, configuração privada e `registrar_pix_recebido` (conciliação pelos centavos) |
 | `supabase/10_aviso_depois_do_pix.sql` | "Fiz o PIX" tocado depois que o PIX já foi lido é ligado a ele (coluna `avisado_em`) |
 | `supabase/11_expirar_reservas.sql` | Reservas de PIX sem pagamento expiram em 24 h (pg_cron a cada 15 min); PIX tardio reaproveita a reserva expirada |
+| `supabase/12_melhorias.sql` | Data/horário e "encerrar lista" editáveis no painel, sinal de vida do script, detalhes do PIX para o aviso por e-mail, limite de 10 reservas aguardando por conexão, mural de fotos (tabela + Storage) |
 
-Para montar o banco do zero, rode os scripts em ordem: 01 → 02 → … → 11.
+Para montar o banco do zero, rode os scripts em ordem: 01 → 02 → … → 12.
+
+`ferramentas/limpar_testes.sql` apaga reservas e PIX de teste antes de divulgar (confere com SELECT antes).
 
 - O público só consegue **reservar** (validado no banco, sem passar do total de partes) e **ler as contagens**. Nomes nunca saem do banco para o site.
 - Só e-mails da tabela `admins` leem, confirmam, descartam e lançam.
@@ -103,6 +106,17 @@ Para montar o banco do zero, rode os scripts em ordem: 01 → 02 → … → 11.
 - Redirect URLs: `https://marciojnr.github.io/casa-nova-mmj/painel.html`
 
 O e-mail padrão do Supabase envia poucos links por hora; para dois admins é suficiente.
+
+## Painel: o que dá para fazer
+
+- **Leitura do e-mail:** faixa no topo diz se o script do Gmail está vivo ("ok, há 3 min"), com erro, ou parado há mais de 30 min.
+- **Almoço e lista:** data e horário do almoço (aparecem no topo do site com "Adicionar à agenda") e **Encerrar a lista**, que para as reservas e mostra um agradecimento no site.
+- **Agradecimentos:** quem deu o quê, agrupado por pessoa, com **Copiar mensagem** pronta para o WhatsApp, e **Exportar planilha (CSV)** com tudo (abre no Excel/Google Planilhas).
+- **Mural de fotos:** suba a foto do presente já em uso; ela aparece no fim do site em "A casa ficando pronta". A foto é reduzida no próprio celular antes de enviar.
+- Reservas, PIX recebidos, itens da lista e lançamentos manuais (seções descritas abaixo).
+
+Proteção contra brincadeira: cada navegador pode ter até 5 reservas aguardando, e cada conexão até 10;
+reservas de PIX sem pagamento expiram em 24 h.
 
 ## PIX automático (e-mail do Nubank)
 
@@ -139,7 +153,16 @@ Segurança:
    "NÃO LIDO", me mande a mensagem.
 4. Escolha **configurar** → **Executar**. O registro mostra um `INSERT INTO public.configuracao_privada ...`.
 5. Copie esse SQL e rode **uma vez** no **SQL Editor do Supabase**.
-6. Pronto. Só PIX recebidos **depois** do passo 4 são considerados. Para desligar, rode **desligar**.
+6. Escolha **testarAviso** → **Executar** e autorize o envio de e-mails. Chega um e-mail "[MMJ] Presente confirmado: Teste do aviso".
+7. Pronto. Só PIX recebidos **depois** do passo 4 são considerados. Para desligar, rode **desligar**.
+
+**Avisos por e-mail:** a cada PIX confirmado ("[MMJ] Presente confirmado: Quadros (1 parte)") ou que precise de
+revisão ("[MMJ] PIX para revisar"). Por padrão vão para o seu e-mail; para avisar também outra pessoa, em
+**Configurações do projeto → Propriedades do script** crie `NOTIFICAR` com os e-mails separados por vírgula
+(ficam só lá, fora do repositório).
+
+**Atualizando o script:** quando houver versão nova de `Codigo.gs`, apague o conteúdo no Apps Script, cole a nova
+e salve. Não precisa rodar `configurar` de novo nem o SQL (o segredo continua o mesmo).
 
 O que já foi lido fica com o rótulo **MMJ processado** no Gmail.
 

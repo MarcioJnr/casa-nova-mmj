@@ -126,7 +126,7 @@
     mostrar('app');
     await carregarTudo();
     estado.timer = setInterval(function () {
-      if (document.visibilityState === 'visible') carregarContribuicoes();
+      if (document.visibilityState === 'visible') { carregarContribuicoes(); carregarStatusLeitura(); }
     }, INTERVALO_ATUALIZACAO_MS);
   }
 
@@ -179,6 +179,7 @@
       });
     }
     preencherSelect();
+    preencherPresentesFoto();
     renderItens();
   }
 
@@ -191,12 +192,16 @@
     renderTudo();
     renderItens();
     renderPix();
+    renderAgradecimentos();
   }
 
   async function carregarTudo() {
     try {
       await carregarCatalogo();
       estado.carregado = true;
+      carregarEvento();
+      carregarFotos();
+      carregarStatusLeitura();
       await carregarContribuicoes();
     } catch (erro) {
       mensagem('#msg-geral', 'Não consegui carregar a lista de presentes.', true);
@@ -400,6 +405,249 @@
   });
 
   $('#atualizar').addEventListener('click', carregarContribuicoes);
+
+  /* ---------- Status da leitura automática do e-mail ---------- */
+
+  const MINUTOS_ALERTA_LEITURA = 30;
+  const MS_POR_MINUTO = 60000;
+
+  async function carregarStatusLeitura() {
+    const alvo = $('#status-leitura');
+    const { data, error } = await sb.rpc('status_leitura_pix');
+    const s = !error && Array.isArray(data) ? data[0] : null;
+    alvo.className = 'status-leitura';
+    if (!s) { alvo.textContent = 'Não consegui verificar a leitura automática do e-mail.'; return; }
+    if (!s.configurado) {
+      alvo.classList.add('atencao');
+      alvo.textContent = 'Leitura automática do e-mail ainda não configurada (veja o README, "PIX automático").';
+      return;
+    }
+    if (!s.ultimo_batimento) {
+      alvo.classList.add('atencao');
+      alvo.textContent = 'Aguardando o primeiro sinal do script do Gmail. Cole a versão nova do script no Apps Script.';
+      return;
+    }
+    const minutos = Math.max(0, Math.round((Date.now() - new Date(s.ultimo_batimento).getTime()) / MS_POR_MINUTO));
+    const quando = minutos === 0 ? 'agora há pouco' : 'há ' + minutos + ' min';
+    if (minutos > MINUTOS_ALERTA_LEITURA) {
+      alvo.classList.add('alerta');
+      alvo.textContent = 'Leitura do e-mail parada: último sinal ' + quando + '. Abra o Apps Script e confira "Execuções" (pode precisar autorizar de novo).';
+    } else if (s.ultimo_erro) {
+      alvo.classList.add('atencao');
+      alvo.textContent = 'Leitura do e-mail rodando (' + quando + '), mas com erro: ' + s.ultimo_erro;
+    } else {
+      alvo.classList.add('ok');
+      alvo.textContent = 'Leitura do e-mail: ok, ' + quando + '.';
+    }
+  }
+
+  /* ---------- Almoço e lista (data, horário, encerrar) ---------- */
+
+  async function carregarEvento() {
+    const { data, error } = await sb.from('configuracao_site').select('*').eq('id', 1).single();
+    if (error || !data) { mensagem('#msg-evento', 'Não consegui carregar a data do almoço.', true); return; }
+    $('#evento-data').value = data.data_evento || '';
+    $('#evento-horario').value = data.horario || '';
+    $('#evento-encerrada').checked = !!data.lista_encerrada;
+  }
+
+  $('#form-evento').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const encerrar = $('#evento-encerrada').checked;
+    if (encerrar && !window.confirm('Encerrar a lista? Ninguém mais consegue reservar (dá para reabrir depois).')) return;
+    const { error } = await sb.from('configuracao_site').update({
+      data_evento: $('#evento-data').value || null,
+      horario: $('#evento-horario').value ? $('#evento-horario').value.slice(0, 5) : null,
+      lista_encerrada: encerrar
+    }).eq('id', 1);
+    if (error) { mensagem('#msg-evento', 'Não deu para salvar: ' + error.message, true); return; }
+    mensagem('#msg-evento', 'Salvo! O site já mostra a nova informação.');
+  });
+
+  /* ---------- Agradecimentos e planilha ---------- */
+
+  function descreverPresente(c) {
+    if (!c.presente_id) return 'a contribuição de ' + moeda.format(c.valor);
+    const item = presentePorId(c.presente_id);
+    const nome = item ? item.nome : c.presente_id;
+    if (item && c.partes >= item.cotas) return nome;
+    return (c.partes === 1 ? '1 parte' : c.partes + ' partes') + ' de ' + nome;
+  }
+
+  function juntar(lista) {
+    if (lista.length <= 1) return lista.join('');
+    return lista.slice(0, -1).join(', ') + ' e ' + lista[lista.length - 1];
+  }
+
+  function mensagemAgradecimento(nome, contribs) {
+    return 'Oi, ' + nome + '! Muito obrigado pelo presente: ' + juntar(contribs.map(descreverPresente))
+      + '. Ficamos muito felizes com o carinho 💛 Beijos, Maísa e Márcio';
+  }
+
+  function renderAgradecimentos() {
+    const alvo = $('#lista-agradecimentos');
+    alvo.replaceChildren();
+    const grupos = {};
+    estado.contribuicoes
+      .filter(function (c) { return c.status === STATUS.CONFIRMADO; })
+      .forEach(function (c) {
+        const chave = (c.nome || '').trim() || 'Sem nome';
+        (grupos[chave] = grupos[chave] || []).push(c);
+      });
+    const nomes = Object.keys(grupos).sort(function (a, b) {
+      if (a === 'Sem nome') return 1;
+      if (b === 'Sem nome') return -1;
+      return a.localeCompare(b, 'pt-BR');
+    });
+    if (!nomes.length) { alvo.appendChild(el('p', 'vazio dica', 'Nenhum presente confirmado ainda.')); return; }
+    nomes.forEach(function (nome) {
+      const lista = grupos[nome];
+      const total = lista.reduce(function (s, c) { return s + c.valor; }, 0);
+      const caixa = el('article', 'agradecimento');
+      caixa.appendChild(el('strong', '', nome + ' · ' + moeda.format(total)));
+      const ul = el('ul');
+      lista.forEach(function (c) { ul.appendChild(el('li', '', descreverPresente(c) + (c.forma === FORMA_NO_DIA ? ' (entregou no dia)' : ''))); });
+      caixa.appendChild(ul);
+      if (nome === 'Sem nome') {
+        caixa.appendChild(el('p', 'dica', 'PIX que chegaram sem aviso pelo site: confira o nome de quem pagou no app do banco.'));
+      } else {
+        caixa.appendChild(botao('Copiar mensagem', 'fantasma', function (e) {
+          const b = e.currentTarget;
+          const texto = mensagemAgradecimento(nome, lista);
+          const ok = function () { b.textContent = 'Copiado!'; setTimeout(function () { b.textContent = 'Copiar mensagem'; }, 1800); };
+          try { navigator.clipboard.writeText(texto).then(ok, function () { window.prompt('Copie a mensagem:', texto); }); }
+          catch (falha) { window.prompt('Copie a mensagem:', texto); }
+        }));
+      }
+      alvo.appendChild(caixa);
+    });
+  }
+
+  function campoCsv(valor) {
+    const texto = String(valor === null || valor === undefined ? '' : valor);
+    return /[";\n]/.test(texto) ? '"' + texto.replace(/"/g, '""') + '"' : texto;
+  }
+
+  function exportarCsv() {
+    const cabecalho = ['Data', 'Nome', 'Presente', 'Partes', 'Valor', 'Forma', 'Situação', 'Origem'];
+    const formaTexto = { pix: 'PIX', no_dia: 'Entrega no dia' };
+    const linhas = estado.contribuicoes.slice().reverse().map(function (c) {
+      return [
+        dataHora.format(new Date(c.criado_em)),
+        c.nome || '',
+        nomePresente(c.presente_id),
+        c.presente_id ? c.partes : '',
+        c.valor.toFixed(2).replace('.', ','),
+        formaTexto[c.forma] || c.forma,
+        c.status,
+        c.origem
+      ].map(campoCsv).join(';');
+    });
+    const conteudo = '﻿' + [cabecalho.join(';')].concat(linhas).join('\r\n');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([conteudo], { type: 'text/csv;charset=utf-8' }));
+    link.download = 'presentes-casa-nova-mmj.csv';
+    document.body.appendChild(link);
+    link.click();
+    setTimeout(function () { URL.revokeObjectURL(link.href); link.remove(); }, 1000);
+  }
+
+  $('#exportar-csv').addEventListener('click', exportarCsv);
+
+  /* ---------- Mural de fotos ---------- */
+
+  const LADO_MAXIMO_FOTO = 1600;
+  const QUALIDADE_JPEG = 0.82;
+  const PASTA_FOTOS = 'fotos';
+
+  function urlFoto(caminho) { return cfg.url + '/storage/v1/object/public/' + PASTA_FOTOS + '/' + caminho; }
+
+  function preencherPresentesFoto() {
+    const select = $('#foto-presente');
+    const atual = select.value;
+    select.replaceChildren();
+    const vazio = el('option', '', 'Nenhum');
+    vazio.value = '';
+    select.appendChild(vazio);
+    estado.presentes.filter(function (p) { return p.ativo !== false; }).forEach(function (p) {
+      const o = el('option', '', p.nome);
+      o.value = p.id;
+      select.appendChild(o);
+    });
+    select.value = atual;
+  }
+
+  /** Reduz a foto no próprio aparelho (máx. 1600 px, JPEG) antes de enviar. */
+  function reduzirFoto(arquivo) {
+    return new Promise(function (resolver, rejeitar) {
+      const img = new Image();
+      const url = URL.createObjectURL(arquivo);
+      img.onload = function () {
+        const escala = Math.min(1, LADO_MAXIMO_FOTO / Math.max(img.naturalWidth, img.naturalHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.naturalWidth * escala);
+        canvas.height = Math.round(img.naturalHeight * escala);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        canvas.toBlob(function (blob) { blob ? resolver(blob) : rejeitar(new Error('nao_converteu')); }, 'image/jpeg', QUALIDADE_JPEG);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); rejeitar(new Error('imagem_invalida')); };
+      img.src = url;
+    });
+  }
+
+  async function carregarFotos() {
+    const { data, error } = await sb.from('fotos').select('*').order('criado_em', { ascending: false });
+    const alvo = $('#lista-fotos');
+    alvo.replaceChildren();
+    if (error) { mensagem('#msg-foto', 'Não consegui carregar as fotos: ' + error.message, true); return; }
+    (data || []).forEach(function (f) {
+      const caixa = el('figure', 'miniatura');
+      const img = el('img');
+      img.src = urlFoto(f.caminho);
+      img.alt = f.legenda || 'Foto do mural';
+      img.loading = 'lazy';
+      caixa.appendChild(img);
+      caixa.appendChild(el('p', '', f.legenda || (f.presente_id ? nomePresente(f.presente_id) : 'Sem legenda')));
+      caixa.appendChild(botao('Apagar', 'perigo', async function () {
+        if (!window.confirm('Apagar esta foto do mural?')) return;
+        await sb.storage.from(PASTA_FOTOS).remove([f.caminho]);
+        const { error: erro } = await sb.from('fotos').delete().eq('id', f.id);
+        if (erro) { mensagem('#msg-foto', 'Não deu para apagar: ' + erro.message, true); return; }
+        mensagem('#msg-foto', 'Foto apagada.');
+        carregarFotos();
+      }));
+      alvo.appendChild(caixa);
+    });
+    if (!(data || []).length) alvo.appendChild(el('p', 'vazio dica', 'Nenhuma foto ainda.'));
+  }
+
+  $('#form-foto').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const arquivo = $('#foto-arquivo').files[0];
+    if (!arquivo) { mensagem('#msg-foto', 'Escolha uma foto.', true); return; }
+    $('#enviar-foto').disabled = true;
+    mensagem('#msg-foto', 'Enviando…');
+    try {
+      const blob = await reduzirFoto(arquivo);
+      const caminho = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
+      const envio = await sb.storage.from(PASTA_FOTOS).upload(caminho, blob, { contentType: 'image/jpeg', upsert: false });
+      if (envio.error) throw envio.error;
+      const { error } = await sb.from('fotos').insert({
+        caminho: caminho,
+        legenda: $('#foto-legenda').value.trim() || null,
+        presente_id: $('#foto-presente').value || null
+      });
+      if (error) { await sb.storage.from(PASTA_FOTOS).remove([caminho]); throw error; }
+      mensagem('#msg-foto', 'Foto publicada no mural!');
+      $('#form-foto').reset();
+      carregarFotos();
+    } catch (falha) {
+      mensagem('#msg-foto', 'Não deu para enviar: ' + (falha.message || falha), true);
+    } finally {
+      $('#enviar-foto').disabled = false;
+    }
+  });
 
   /* ---------- PIX recebidos (lidos do e-mail do Nubank) ---------- */
 

@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/estilo.css?v=686b3430">
-  <link rel="stylesheet" href="css/painel.css?v=227c3e20">
+  <link rel="stylesheet" href="css/estilo.css?v=721c752b">
+  <link rel="stylesheet" href="css/painel.css?v=5fdf893c">
 </head>
 <body>
   <header class="band painel-topo">
@@ -44,6 +44,7 @@
       </section>
 
       <div id="app" hidden>
+        <p class="status-leitura" id="status-leitura" role="status">Verificando a leitura automática do e-mail…</p>
         <section class="numeros" aria-label="Resumo">
           <div class="cartao"><span>Aguardando confirmação</span><strong id="n-pendentes">0</strong></div>
           <div class="cartao"><span>Confirmado</span><strong id="n-confirmado">R$ 0</strong></div>
@@ -93,6 +94,17 @@
           <p class="mensagem" id="msg-lancar" role="status"></p>
         </section>
 
+        <section class="cartao" aria-labelledby="t-evento">
+          <h2 id="t-evento">Almoço e lista</h2>
+          <form id="form-evento" class="grade-form" novalidate>
+            <label>Data do almoço<input id="evento-data" type="date"></label>
+            <label>Horário <span>(opcional)</span><input id="evento-horario" type="time"></label>
+            <label class="caixa"><input id="evento-encerrada" type="checkbox"> Encerrar a lista (ninguém mais reserva)</label>
+            <button type="submit" class="botao">Salvar</button>
+          </form>
+          <p class="mensagem" id="msg-evento" role="status"></p>
+        </section>
+
         <section class="cartao" aria-labelledby="t-itens">
           <div class="secao-cabeca">
             <h2 id="t-itens">Itens da lista</h2>
@@ -107,6 +119,28 @@
             <div id="lista-arquivados" class="lista-itens"></div>
           </details>
           <p class="mensagem" id="msg-itens" role="status"></p>
+        </section>
+
+        <section class="cartao" aria-labelledby="t-agradecimentos">
+          <div class="secao-cabeca">
+            <h2 id="t-agradecimentos">Agradecimentos</h2>
+            <button type="button" class="botao fantasma" id="exportar-csv">Exportar planilha (CSV)</button>
+          </div>
+          <p class="dica">Quem deu o quê (só presentes confirmados). Toque em "Copiar mensagem" e cole no WhatsApp da pessoa.</p>
+          <div id="lista-agradecimentos" class="lista-itens"></div>
+        </section>
+
+        <section class="cartao" aria-labelledby="t-fotos">
+          <h2 id="t-fotos">Mural de fotos</h2>
+          <p class="dica">Fotos dos presentes já em uso aparecem no fim do site, em "A casa ficando pronta". Elas são reduzidas antes de enviar.</p>
+          <form id="form-foto" class="grade-form" novalidate>
+            <label>Foto<input id="foto-arquivo" type="file" accept="image/*"></label>
+            <label>Legenda <span>(opcional)</span><input id="foto-legenda" type="text" maxlength="120" placeholder="Rede já na varanda"></label>
+            <label>Presente <span>(opcional)</span><select id="foto-presente"></select></label>
+            <button type="submit" class="botao" id="enviar-foto">Enviar foto</button>
+          </form>
+          <p class="mensagem" id="msg-foto" role="status"></p>
+          <div id="lista-fotos" class="miniaturas"></div>
         </section>
 
         <details class="bloco">
@@ -149,6 +183,6 @@
 
   <script src="js/vendor/supabase.js?v=8596965f"></script>
   <script src="js/config.js?v=e87ea770"></script>
-  <script src="js/painel.js?v=fd5b9fea"></script>
+  <script src="js/painel.js?v=daed66b4"></script>
 </body>
 </html>

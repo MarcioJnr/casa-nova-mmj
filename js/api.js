@@ -39,6 +39,10 @@
   global.Api = {
     /** Itens ativos da lista: [{ id, codigo, comodo, nome, descricao, valor, cotas, link, ordem }]. */
     catalogo: function () { return chamar('catalogo'); },
+    /** [{ data_evento, horario, lista_encerrada }] */
+    configuracao: function () { return chamar('configuracao_publica'); },
+    /** Fotos do mural: [{ caminho, legenda, presente_id, criado_em }] */
+    mural: function () { return chamar('mural'); },
     /** Lista [{ presente_id, confirmadas, reservadas }]. */
     resumo: function () { return chamar('resumo_partes'); },
     /** Registra o aviso do convidado. presenteId nulo = contribuição livre; forma = 'pix' ou 'no_dia'. */

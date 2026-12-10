@@ -20,16 +20,23 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/estilo.css?v=686b3430">
+  <link rel="stylesheet" href="css/estilo.css?v=721c752b">
 </head>
 <body>
   <header class="band topo">
     <div class="miolo">
       <div class="topo-texto">
         <p class="monograma"><b>MMJ</b>Almoço de casa nova</p>
+        <p class="data-evento" id="data-evento" hidden></p>
+        <p class="encerrada" id="aviso-encerrada" hidden>A lista foi encerrada. Muito obrigado a todos que ajudaram a montar a nossa casa!</p>
+        <p class="completa" id="aviso-completa" hidden>A casa está completa! Muito obrigado por cada presente.</p>
         <h1>Chá de casa nova</h1>
         <p class="casal" id="casal">Maísa &amp; Márcio</p>
         <p class="intro">Sua presença já é o nosso maior presente. Se quiser ajudar a mobiliar a casa, toque num cômodo da planta e escolha um presente. Os maiores estão divididos em partes de R$ 50, e cada presente que chega aparece desenhado na planta.</p>
+        <div class="agenda" id="agenda" hidden>
+          <a class="botao fantasma" id="agenda-google" href="#" target="_blank" rel="noopener noreferrer">Adicionar à agenda</a>
+          <button type="button" class="link-botao" id="agenda-ics">Agenda do iPhone</button>
+        </div>
         <div class="progresso" aria-live="polite">
           <p class="progresso-numero"><strong id="pct-geral">0%</strong> da casa montada</p>
           <div class="barra"><span id="barra-geral"></span></div>
@@ -75,6 +82,14 @@
         <div class="grade" id="grade">
           <p class="vazio">Carregando presentes…</p>
         </div>
+      </div>
+    </section>
+
+    <section class="band mural" id="mural" aria-labelledby="t-mural" hidden>
+      <div class="miolo">
+        <h2 id="t-mural">A casa ficando pronta</h2>
+        <p class="dica">Os presentes de vocês já em uso por aqui.</p>
+        <div class="fotos" id="fotos"></div>
       </div>
     </section>
 
@@ -124,10 +139,12 @@
 
   <script src="js/vendor/qrcode.js?v=4b6133cb"></script>
   <script src="js/config.js?v=e87ea770"></script>
-  <script src="js/api.js?v=dd3ea2dc"></script>
+  <script src="js/evento.js?v=b70d05cd"></script>
+  <script src="js/mural.js?v=976767f7"></script>
+  <script src="js/api.js?v=2602feac"></script>
   <script src="js/pix.js?v=8ce9f06c"></script>
   <script src="js/moveis.js?v=0d50e572"></script>
   <script src="js/planta.js?v=f63eb340"></script>
-  <script src="js/app.js?v=9535cfc4"></script>
+  <script src="js/app.js?v=9e6de51f"></script>
 </body>
 </html>
