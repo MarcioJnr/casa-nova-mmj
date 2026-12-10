@@ -15,7 +15,11 @@
   const MARGEM_QR = 2;
   const DURACAO_CONFETE_MS = 3200;
   const QUANTIDADE_CONFETE = 140;
-  const CORES_CONFETE = ['#f4b81c', '#1b1d22', '#ffd96a', '#e9e7e1', '#c98a00'];
+  const CORES_CONFETE = ['#ffc93c', '#ff6b4a', '#0fa3b1', '#e63977', '#2a5db0', '#8ac926'];
+  const CHANCE_PIZZA = 0.18;
+  const ATRASO_ROLAGEM_MS = 1500;
+  const COR_PADRAO = '#5b6683';
+  const PADRAO_COR = /^#[0-9a-f]{3,8}$/i;
   const TEMPO_FEEDBACK_COPIA_MS = 1800;
 
   const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -47,6 +51,11 @@
 
   function valorCota(item) { return Math.round((item.valor / item.cotas) * 100) / 100; }
   function restantes(item) { return Math.max(0, item.cotas - item.cotasPresenteadas); }
+  function corComodo(id) {
+    const c = estado.dados.comodos.find(function (x) { return x.id === id; });
+    return c && PADRAO_COR.test(c.cor || '') ? c.cor : COR_PADRAO;
+  }
+
   function nomeComodo(id) {
     const c = estado.dados.comodos.find(function (x) { return x.id === id; });
     return c ? c.nome : '';
@@ -83,7 +92,9 @@
       : completos + ' de ' + estado.dados.presentes.length + ' presentes completos. Obrigado!';
     const nomes = {};
     estado.dados.comodos.forEach(function (c) { nomes[c.id] = c.nome; });
-    estado.planta.atualizar(progresso.porComodo, nomes);
+    const itens = {};
+    estado.dados.presentes.forEach(function (p) { itens[p.id] = { cotas: p.cotas, dadas: p.cotasPresenteadas }; });
+    estado.planta.atualizar(progresso.porComodo, nomes, itens);
   }
 
   function renderChips() {
@@ -96,7 +107,8 @@
       const n = c.id === TODOS
         ? estado.dados.presentes.filter(function (p) { return restantes(p) > 0; }).length
         : (contagem[c.id] || 0);
-      return '<button type="button" class="chip" data-filtro="' + esc(c.id) + '" aria-pressed="' + (estado.filtro === c.id) + '">'
+      const cor = c.id === TODOS ? 'var(--ink)' : corComodo(c.id);
+      return '<button type="button" class="chip" style="--c:' + cor + '" data-filtro="' + esc(c.id) + '" aria-pressed="' + (estado.filtro === c.id) + '">'
         + esc(c.nome) + '<small>' + n + '</small></button>';
     }).join('');
   }
@@ -132,7 +144,7 @@
       const detalhe = p.cotas > 1
         ? p.cotas + ' cotas de ' + formatar(valorCota(p))
         : 'Presente inteiro';
-      return '<article class="item' + (completo ? ' completo' : '') + '">'
+      return '<article class="item' + (completo ? ' completo' : '') + '" style="--c:' + corComodo(p.comodo) + '">'
         + '<p class="item-comodo">' + esc(nomeComodo(p.comodo)) + '</p>'
         + '<h3>' + esc(p.nome) + '</h3>'
         + '<p class="item-desc">' + esc(p.descricao || '') + '</p>'
@@ -141,7 +153,7 @@
         + '<div class="item-rodape">'
         + '<p class="preco">' + formatar(p.valor) + '<small>' + esc(detalhe) + '</small></p>'
         + (completo
-          ? '<button type="button" class="botao" disabled>Completo</button>'
+          ? '<button type="button" class="botao" disabled>Já foi!</button>'
           : '<button type="button" class="botao" data-presentear="' + esc(p.id) + '">Presentear</button>')
         + '</div></article>';
     }).join('');
@@ -156,12 +168,13 @@
       : '<li>Ainda nada por aqui.</li>';
   }
 
-  function filtrar(id, rolar) {
+  function filtrar(id, rolar, mover) {
     estado.filtro = id;
     estado.planta.destacar(id === TODOS ? null : id);
+    if (mover) estado.planta.irPara(id);
     renderChips();
     renderGrade();
-    if (rolar) $('#lista').scrollIntoView({ block: 'start' });
+    if (rolar) setTimeout(function () { $('#lista').scrollIntoView({ block: 'start' }); }, ATRASO_ROLAGEM_MS);
   }
 
   /* ---------- Modal de PIX ---------- */
@@ -267,15 +280,40 @@
     if (item) salvarMeu(item.id, quantidade);
     $('#modal-corpo').innerHTML =
       '<button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>'
-      + '<div class="obrigado"><p class="grande">Obrigado!</p>'
-      + '<h2 id="modal-titulo" style="padding:0;margin-top:12px;font-size:22px">A casa ficou um pouquinho mais completa</h2>'
-      + '<p class="dica" style="margin-top:12px">Assim que o PIX chegar, a gente marca na lista. Te esperamos no café!</p></div>'
+      + '<div class="obrigado"><p class="grande">¡Muchas gracias!</p>'
+      + '<h2 id="modal-titulo">Lendá… espera… rio!</h2>'
+      + '<p class="dica">A casa ficou um pouquinho mais completa. Assim que o PIX chegar, a gente marca na lista e o móvel aparece na planta. Te esperamos no café!</p></div>'
       + '<button type="button" class="botao" data-fechar>Voltar pra lista</button>';
     soltarConfete();
+    estado.planta.comemorar();
+    estado.planta.falar('Valeu demais!');
     renderGrade();
   }
 
   /* ---------- Confete ---------- */
+
+  /** Fatia de pizza para o confete. */
+  function desenharPizza(ctx) {
+    ctx.beginPath();
+    ctx.moveTo(0, 12);
+    ctx.lineTo(-9, -8);
+    ctx.quadraticCurveTo(0, -13, 9, -8);
+    ctx.closePath();
+    ctx.fillStyle = '#ffd166';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#e09f3e';
+    ctx.beginPath();
+    ctx.moveTo(-9, -8);
+    ctx.quadraticCurveTo(0, -13, 9, -8);
+    ctx.stroke();
+    ctx.fillStyle = '#d62828';
+    [[-3, -3], [3, -2], [0, 4]].forEach(function (c) {
+      ctx.beginPath();
+      ctx.arc(c[0], c[1], 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
 
   function soltarConfete() {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -301,7 +339,8 @@
         vGiro: (Math.random() - 0.5) * 0.3,
         w: 6 + Math.random() * 6,
         h: 8 + Math.random() * 8,
-        cor: CORES_CONFETE[i % CORES_CONFETE.length]
+        cor: CORES_CONFETE[i % CORES_CONFETE.length],
+        pizza: Math.random() < CHANCE_PIZZA
       });
     }
 
@@ -319,8 +358,10 @@
         ctx.globalAlpha = Math.max(0, 1 - decorrido / DURACAO_CONFETE_MS);
         ctx.translate(p.x, p.y);
         ctx.rotate(p.giro);
-        ctx.fillStyle = p.cor;
-        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.giro)));
+        if (p.pizza) desenharPizza(ctx); else {
+          ctx.fillStyle = p.cor;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.giro)));
+        }
         ctx.restore();
       });
       if (decorrido < DURACAO_CONFETE_MS) requestAnimationFrame(quadro);
@@ -334,7 +375,7 @@
   function ligarEventos() {
     $('#chips').addEventListener('click', function (e) {
       const chip = e.target.closest('[data-filtro]');
-      if (chip) filtrar(chip.dataset.filtro, false);
+      if (chip) filtrar(chip.dataset.filtro, false, true);
     });
 
     $('#grade').addEventListener('click', function (e) {
@@ -363,10 +404,13 @@
   function iniciar(dados) {
     estado.dados = dados;
     $('#casal').textContent = dados.casal.nomes;
-    estado.planta = Planta.criar($('#planta'), { aoSelecionar: function (id) { filtrar(id, true); } });
-    $('#planta').appendChild($('#planta figcaption'));
+    estado.planta = Planta.criar($('#planta'), {
+      aoSelecionar: function (id) { filtrar(id, true, true); },
+      aoGuardaChuva: soltarConfete
+    });
     renderJaGanhamos();
-    filtrar(TODOS, false);
+    filtrar(TODOS, false, false);
+    setTimeout(function () { estado.planta.falar('Bem-vindos!'); }, 900);
     // Pequeno atraso para a planta "encher" com animação depois de desenhada.
     requestAnimationFrame(function () { requestAnimationFrame(renderProgresso); });
   }

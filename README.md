@@ -2,7 +2,9 @@
 
 Lista de presentes interativa do chá de casa nova da Maísa e do Márcio.
 Quem visita toca num cômodo da planta, escolhe um presente (inteiro ou em cotas) e paga com um QR Code PIX que já vem com o valor certo.
-A planta vai se enchendo de amarelo conforme os presentes chegam.
+Conforme os presentes chegam, o piso de cada cômodo vai sendo pintado e os móveis aparecem na planta, enquanto os mascotes MMJ passeiam pela casa.
+
+Easter eggs: toque nos mascotes (chapéus azuis 🇲🇽) e no guarda-chuva amarelo esquecido no corredor.
 
 HTML, CSS e JS puros, sem build. Roda direto no GitHub Pages.
 
@@ -13,7 +15,8 @@ index.html              página
 css/estilo.css          estilos (tema claro e escuro automáticos)
 js/app.js               cards, filtros, modal de PIX, confete
 js/pix.js               gerador de BR Code (PIX copia e cola, padrão EMV + CRC16)
-js/planta.js            planta baixa em SVG
+js/planta.js            planta baixa em SVG, pisos, mascotes e easter eggs
+js/moveis.js            desenhos dos móveis (um por presente, chave = id do presente)
 js/vendor/qrcode.js     qrcode-generator 1.4.4 (MIT, Kazuhiko Arase)
 data/presentes.json     ✏️ tudo que vocês editam fica aqui
 ```
@@ -43,6 +46,11 @@ Cada presente tem:
 | `valor` | valor total em reais |
 | `cotas` | em quantas partes dividir (use `1` para item inteiro). Valor da cota = `valor / cotas` |
 | `cotasPresenteadas` | quantas cotas já foram pagas |
+
+Para o presente aparecer na planta, ele precisa de um desenho em `js/moveis.js` com o mesmo `id`.
+Item sem desenho funciona normalmente, só não aparece na planta.
+
+Cada cômodo em `comodos` tem uma `cor` (hex) usada nos chips e cards.
 
 `jaGanhamos` é a lista de presentes que já chegaram por fora (panelas, cortinas).
 

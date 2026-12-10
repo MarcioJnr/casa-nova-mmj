@@ -1,100 +1,271 @@
 /**
  * Planta baixa interativa em SVG, desenhada a partir da planta real da casa.
- * Cada cômodo "enche" de cor conforme os presentes dele são dados.
- * Expõe window.Planta.criar(container, { aoSelecionar }).
+ * O piso de cada cômodo vai sendo "pintado" conforme os presentes chegam,
+ * os móveis aparecem quando o presente é completado e os mascotes MMJ passeiam pela casa.
+ * Expõe window.Planta.criar(container, opcoes).
  */
 (function (global) {
   'use strict';
 
-  const SVG_NS = 'http://www.w3.org/2000/svg';
   const PERCENTUAL_MAXIMO = 100;
+  const DURACAO_PISO_MS = 1400;
+  const DURACAO_FALA_MS = 2600;
+  const DURACAO_PULO_MS = 1400;
+  const ATRASO_MOVEL_MS = 90;
+  const ALTURA_ROTULO = 32;
+  const LARGURA_CARACTERE = 10.5;
+  const PADDING_ROTULO = 26;
+  const LARGURA_CARACTERE_FALA = 10;
+  const PADDING_FALA = 28;
+  const DESTINO_PADRAO = [400, 205];
 
   // Coordenadas em unidades da planta (viewBox), aproximadas do desenho original.
   const COMODOS = [
-    { id: 'varanda', nome: 'Varanda', d: 'M0 0H105V245H0Z', caixa: [0, 0, 105, 245], rotulo: [52, 122], vertical: true },
-    { id: 'sala', nome: 'Sala', d: 'M105 0H500V245H505V360H245V245H105Z', caixa: [105, 0, 400, 360], rotulo: [302, 112] },
-    { id: 'cozinha', nome: 'Cozinha', d: 'M500 0H750V245H500Z', caixa: [500, 0, 250, 245], rotulo: [625, 112] },
-    { id: 'servico', nome: 'Serviço', d: 'M750 0H940V130H750Z', caixa: [750, 0, 190, 130], rotulo: [845, 56] },
-    { id: 'banheiros', nome: 'Banho', d: 'M0 245H245V360H0Z', caixa: [0, 245, 245, 115], rotulo: [122, 296], parte: 1 },
-    { id: 'banheiros', nome: 'Banho', d: 'M505 245H750V360H505Z', caixa: [505, 245, 245, 115], rotulo: [627, 296], parte: 2 },
-    { id: 'suite', nome: 'Suíte', d: 'M0 360H370V620H0Z', caixa: [0, 360, 370, 260], rotulo: [185, 482] },
-    { id: 'quarto', nome: 'Quarto', d: 'M370 360H750V620H370Z', caixa: [370, 360, 380, 260], rotulo: [560, 482] }
+    { id: 'varanda', nome: 'Varanda', d: 'M0 0H105V245H0Z', caixa: [0, 0, 105, 245], piso: 'deck', rotulo: [78, 236], vertical: true, destino: [52, 175], fala: 'Hora da rede!' },
+    { id: 'sala', nome: 'Sala', d: 'M105 0H500V245H505V360H245V245H105Z', caixa: [105, 0, 400, 360], piso: 'madeira', rotulo: [342, 10], destino: DESTINO_PADRAO, fala: 'Sofá, chegamos!' },
+    { id: 'cozinha', nome: 'Cozinha', d: 'M500 0H750V245H500Z', caixa: [500, 0, 250, 245], piso: 'azulejo', rotulo: [508, 206], destino: [698, 238], fala: 'Cheirinho de café!' },
+    { id: 'servico', nome: 'Serviço', d: 'M750 0H940V130H750Z', caixa: [750, 0, 190, 130], piso: 'terracota', rotulo: [758, 96], destino: [845, 126], fala: 'Partiu lavar roupa?' },
+    { id: 'banheiros', nome: 'Banho', d: 'M0 245H245V360H0Z', caixa: [0, 245, 245, 115], piso: 'azulejo', rotulo: [8, 324], destino: [210, 352], fala: 'Toalha limpa, por favor!' },
+    { id: 'banheiros', nome: 'Banho', d: 'M505 245H750V360H505Z', caixa: [505, 245, 245, 115], piso: 'azulejo', rotulo: [513, 324] },
+    { id: 'suite', nome: 'Suíte', d: 'M0 360H370V620H0Z', caixa: [0, 360, 370, 260], piso: 'madeira', rotulo: [8, 368], destino: [300, 565], fala: 'Nosso cantinho!' },
+    { id: 'quarto', nome: 'Quarto', d: 'M370 360H750V620H370Z', caixa: [370, 360, 380, 260], piso: 'madeira', rotulo: [600, 368], destino: [455, 530], fala: 'Escritório do dev!' }
   ];
 
-  function el(nome, atributos) {
-    const no = document.createElementNS(SVG_NS, nome);
-    Object.keys(atributos || {}).forEach(function (chave) { no.setAttribute(chave, atributos[chave]); });
-    return no;
+  const FALAS_EXTRAS = { todos: 'Bem-vindos!', extras: 'Pizza hoje?' };
+
+  const PADROES =
+    '<pattern id="piso-azulejo" width="40" height="40" patternUnits="userSpaceOnUse">'
+    + '<rect width="40" height="40" fill="#e8f1ff"/><rect width="40" height="40" fill="none" stroke="#fff" stroke-width="2"/>'
+    + '<circle cx="20" cy="20" r="5" fill="#2a5db0"/><circle cx="20" cy="9" r="4" fill="#5b8def"/><circle cx="31" cy="20" r="4" fill="#5b8def"/>'
+    + '<circle cx="20" cy="31" r="4" fill="#5b8def"/><circle cx="9" cy="20" r="4" fill="#5b8def"/>'
+    + '<circle cx="0" cy="0" r="6" fill="#ffb703"/><circle cx="40" cy="0" r="6" fill="#ffb703"/><circle cx="0" cy="40" r="6" fill="#ffb703"/><circle cx="40" cy="40" r="6" fill="#ffb703"/></pattern>'
+    + '<pattern id="piso-madeira" width="80" height="20" patternUnits="userSpaceOnUse">'
+    + '<rect width="80" height="20" fill="#f6cf98"/><line x1="0" y1="19.5" x2="80" y2="19.5" stroke="#e0ad6c" stroke-width="1.5"/>'
+    + '<line x1="52" y1="0" x2="52" y2="20" stroke="#e0ad6c" stroke-width="1.5"/><path d="M8 7Q20 5 30 8" stroke="#ebbd80" fill="none"/></pattern>'
+    + '<pattern id="piso-deck" width="100" height="16" patternUnits="userSpaceOnUse">'
+    + '<rect width="100" height="16" fill="#e3a66b"/><line x1="0" y1="15" x2="100" y2="15" stroke="#b97a40" stroke-width="2"/></pattern>'
+    + '<pattern id="piso-terracota" width="30" height="30" patternUnits="userSpaceOnUse">'
+    + '<rect width="30" height="30" fill="#f7a072"/><rect width="30" height="30" fill="none" stroke="#fff4e6" stroke-width="2"/></pattern>'
+    + '<pattern id="hachura" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
+    + '<line x1="0" y1="0" x2="0" y2="12" stroke="#d8cfc0" stroke-width="2"/></pattern>';
+
+  const SOMBRERO =
+    '<g class="sombrero"><ellipse cx="0" cy="-70" rx="31" ry="7" fill="#3fa7d6" stroke="#d4a017" stroke-width="2"/>'
+    + '<path d="M-12 -72Q-11 -93 0 -93Q11 -93 12 -72Z" fill="#3fa7d6" stroke="#d4a017" stroke-width="2"/>'
+    + '<circle cx="-20" cy="-70" r="1.8" fill="#d4a017"/><circle cx="-8" cy="-68" r="1.8" fill="#d4a017"/><circle cx="8" cy="-68" r="1.8" fill="#d4a017"/><circle cx="20" cy="-70" r="1.8" fill="#d4a017"/></g>';
+
+  // Mascotes desenhados a partir das fotos do casal (pés na origem).
+  const MARCIO =
+    '<g class="mascote" transform="translate(24 0)"><g class="corpo">'
+    + '<ellipse cx="0" cy="0" rx="18" ry="5" fill="rgba(0,0,0,.18)"/>'
+    + '<rect x="-10" y="-15" width="8" height="15" rx="3" fill="#3d405b"/><rect x="2" y="-15" width="8" height="15" rx="3" fill="#3d405b"/>'
+    + '<rect x="-23" y="-39" width="8" height="21" rx="4" fill="#a8714f"/><rect x="15" y="-39" width="8" height="21" rx="4" fill="#a8714f"/>'
+    + '<rect x="-17" y="-43" width="34" height="32" rx="12" fill="#22304a"/>'
+    + '<circle cx="0" cy="-57" r="17" fill="#a8714f"/>'
+    + '<circle cx="-14" cy="-64" r="6" fill="#2b1d16"/><circle cx="-8" cy="-71" r="6.5" fill="#2b1d16"/><circle cx="1" cy="-73" r="6.5" fill="#2b1d16"/>'
+    + '<circle cx="10" cy="-71" r="6.5" fill="#2b1d16"/><circle cx="15" cy="-64" r="6" fill="#2b1d16"/>'
+    + '<rect x="-13" y="-61" width="11" height="8" rx="1.5" fill="rgba(255,255,255,.25)" stroke="#111" stroke-width="1.8"/>'
+    + '<rect x="2" y="-61" width="11" height="8" rx="1.5" fill="rgba(255,255,255,.25)" stroke="#111" stroke-width="1.8"/>'
+    + '<line x1="-2" y1="-58" x2="2" y2="-58" stroke="#111" stroke-width="1.8"/>'
+    + '<path d="M-5 -49Q0 -45 5 -49" fill="none" stroke="#5a2e1f" stroke-width="1.8" stroke-linecap="round"/>'
+    + '<path d="M-5 -45Q0 -37 5 -45Q0 -42 -5 -45Z" fill="#2b1d16"/>'
+    + SOMBRERO + '</g></g>';
+
+  const MAISA =
+    '<g class="mascote" transform="translate(-24 0)"><g class="corpo">'
+    + '<ellipse cx="0" cy="0" rx="18" ry="5" fill="rgba(0,0,0,.18)"/>'
+    + '<path d="M-20 -60Q-26 -32 -18 -20H18Q26 -32 20 -60Z" fill="#6b1f33"/>'
+    + '<rect x="-9" y="-15" width="7" height="15" rx="3" fill="#d8a07c"/><rect x="2" y="-15" width="7" height="15" rx="3" fill="#d8a07c"/>'
+    + '<rect x="-22" y="-38" width="7" height="20" rx="3.5" fill="#d8a07c"/><rect x="15" y="-38" width="7" height="20" rx="3.5" fill="#d8a07c"/>'
+    + '<path d="M-16 -42H16L19 -12H-19Z" fill="#1d1d2c"/>'
+    + '<circle cx="0" cy="-56" r="16" fill="#d8a07c"/>'
+    + '<path d="M-18 -54Q-18 -76 0 -75Q18 -76 18 -54Q12 -67 -1 -66Q-11 -65 -18 -54Z" fill="#6b1f33"/>'
+    + '<path d="M-13 -60L-2 -59L-3 -53L-11 -53Z" fill="rgba(233,216,255,.4)" stroke="#c9a227" stroke-width="1.6"/>'
+    + '<path d="M13 -60L2 -59L3 -53L11 -53Z" fill="rgba(233,216,255,.4)" stroke="#c9a227" stroke-width="1.6"/>'
+    + '<path d="M-13 -60L-15 -63M13 -60L15 -63" stroke="#c9a227" stroke-width="1.6" stroke-linecap="round"/>'
+    + '<path d="M-4 -47Q0 -43.5 4 -47Q0 -45.5 -4 -47Z" fill="#c1121f" stroke="#c1121f" stroke-width="1.6" stroke-linejoin="round"/>'
+    + '<circle cx="-16" cy="-50" r="2.2" fill="#00b4d8"/><circle cx="16" cy="-50" r="2.2" fill="#00b4d8"/>'
+    + SOMBRERO + '</g></g>';
+
+  // Guarda-chuva amarelo (easter egg).
+  const GUARDA_CHUVA =
+    '<g class="guarda-chuva" role="button" tabindex="0" aria-label="Um guarda-chuva amarelo esquecido no corredor">'
+    + '<circle cx="300" cy="300" r="34" fill="transparent"/>'
+    + '<path d="M276 300Q300 268 324 300Q318 294 312 300Q306 294 300 300Q294 294 288 300Q282 294 276 300Z" fill="#ffd60a" stroke="#c99700" stroke-width="2"/>'
+    + '<path d="M300 300V322Q300 328 294 328Q289 328 289 323" fill="none" stroke="#5c4033" stroke-width="2.5" stroke-linecap="round"/></g>';
+
+  function svgRotulo(c, indice) {
+    const rot = c.vertical ? ' transform="rotate(-90 ' + c.rotulo[0] + ' ' + c.rotulo[1] + ')"' : '';
+    return '<g class="rotulo" data-i="' + indice + '"' + rot + '>'
+      + '<rect x="' + c.rotulo[0] + '" y="' + c.rotulo[1] + '" height="' + ALTURA_ROTULO + '" rx="16"/>'
+      + '<text x="' + (c.rotulo[0] + PADDING_ROTULO / 2) + '" y="' + (c.rotulo[1] + 22) + '"></text></g>';
+  }
+
+  function animarPiso(rect, caixa, alvo) {
+    const inicioAltura = parseFloat(rect.getAttribute('height')) || 0;
+    const fimAltura = caixa[3] * alvo;
+    const reduzido = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const inicio = performance.now();
+    function passo(agora) {
+      const t = reduzido ? 1 : Math.min(1, (agora - inicio) / DURACAO_PISO_MS);
+      const suave = 1 - Math.pow(1 - t, 3);
+      const h = inicioAltura + (fimAltura - inicioAltura) * suave;
+      rect.setAttribute('height', h);
+      rect.setAttribute('y', caixa[1] + caixa[3] - h);
+      if (t < 1) requestAnimationFrame(passo);
+    }
+    requestAnimationFrame(passo);
   }
 
   function criar(container, opcoes) {
-    const svg = el('svg', { viewBox: '-12 -12 964 644', role: 'group', 'aria-label': 'Planta da casa. Toque num cômodo para ver os presentes dele.' });
-    const defs = el('defs');
-    const hachura = el('pattern', { id: 'hachura', width: '14', height: '14', patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' });
-    hachura.appendChild(el('line', { x1: '0', y1: '0', x2: '0', y2: '14', class: 'planta-hachura' }));
-    defs.appendChild(hachura);
-    svg.appendChild(defs);
+    let html = '<svg viewBox="-14 -14 968 648" role="group" aria-label="Planta da casa. Toque num cômodo para ver os presentes dele."><defs>' + PADROES;
+    COMODOS.forEach(function (c, i) {
+      html += '<clipPath id="clip-' + i + '"><path d="' + c.d + '"/></clipPath>'
+        + '<clipPath id="prog-' + i + '"><rect x="' + c.caixa[0] + '" y="' + (c.caixa[1] + c.caixa[3]) + '" width="' + c.caixa[2] + '" height="0"/></clipPath>';
+    });
+    html += '</defs><path d="M750 130H800V620H750Z" fill="url(#hachura)" class="externo"/>';
 
-    // Faixa externa (corredor lateral), apenas decorativa.
-    svg.appendChild(el('path', { d: 'M750 130H800V620H750Z', class: 'planta-externo', fill: 'url(#hachura)' }));
-
-    const grupos = [];
-    COMODOS.forEach(function (c, indice) {
-      const idClip = 'clip-' + c.id + (c.parte || '');
-      const clip = el('clipPath', { id: idClip });
-      clip.appendChild(el('path', { d: c.d }));
-      defs.appendChild(clip);
-
-      const g = el('g', { class: 'comodo', tabindex: '0', role: 'button', 'data-comodo': c.id });
-      g.appendChild(el('path', { d: c.d, class: 'comodo-piso' }));
-
-      const area = el('g', { 'clip-path': 'url(#' + idClip + ')' });
-      const enche = el('rect', { x: c.caixa[0], y: c.caixa[1], width: c.caixa[2], height: c.caixa[3], class: 'comodo-enche' });
-      area.appendChild(enche);
-      g.appendChild(area);
-      g.appendChild(el('path', { d: c.d, class: 'comodo-parede' }));
-
-      const texto = el('text', { x: c.rotulo[0], y: c.rotulo[1], class: 'comodo-nome', 'text-anchor': 'middle' });
-      if (c.vertical) texto.setAttribute('transform', 'rotate(-90 ' + c.rotulo[0] + ' ' + c.rotulo[1] + ')');
-      texto.textContent = c.nome;
-      g.appendChild(texto);
-
-      const pct = el('text', { x: c.rotulo[0], y: c.rotulo[1] + 36, class: 'comodo-pct', 'text-anchor': 'middle' });
-      if (c.vertical) {
-        pct.setAttribute('x', c.rotulo[0] + 30);
-        pct.setAttribute('y', c.rotulo[1]);
-        pct.setAttribute('transform', 'rotate(-90 ' + (c.rotulo[0] + 30) + ' ' + c.rotulo[1] + ')');
-      }
-      g.appendChild(pct);
-
-      function selecionar() { opcoes.aoSelecionar(c.id); }
-      g.addEventListener('click', selecionar);
-      g.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selecionar(); }
-      });
-
-      svg.appendChild(g);
-      grupos.push({ dados: c, g: g, enche: enche, pct: pct, indice: indice });
+    COMODOS.forEach(function (c, i) {
+      html += '<g class="comodo" tabindex="0" role="button" data-comodo="' + c.id + '" data-i="' + i + '">'
+        + '<path d="' + c.d + '" class="comodo-piso"/>'
+        + '<g clip-path="url(#clip-' + i + ')"><rect x="' + c.caixa[0] + '" y="' + c.caixa[1] + '" width="' + c.caixa[2] + '" height="' + c.caixa[3]
+        + '" fill="url(#piso-' + c.piso + ')" clip-path="url(#prog-' + i + ')"/></g>'
+        + '<path d="' + c.d + '" class="comodo-realce"/></g>';
     });
 
-    container.appendChild(svg);
+    html += '<g class="fixos">' + global.Moveis.FIXOS + '</g><g class="moveis">';
+    Object.keys(global.Moveis.ITENS).forEach(function (id) {
+      html += '<g class="movel pendente" data-movel="' + id + '">' + global.Moveis.ITENS[id] + '</g>';
+    });
+    html += '</g><g class="paredes">';
+    COMODOS.forEach(function (c) { html += '<path d="' + c.d + '"/>'; });
+    html += '</g><g class="rotulos">';
+    COMODOS.forEach(function (c, i) { html += svgRotulo(c, i); });
+    html += '</g>' + GUARDA_CHUVA
+      + '<g class="mascotes-pos" style="transform:translate(' + DESTINO_PADRAO[0] + 'px,' + DESTINO_PADRAO[1] + 'px)">'
+      + '<g class="escala"><g class="mascotes" role="button" tabindex="0" aria-label="Maísa e Márcio. Toque para uma surpresa">'
+      + '<rect x="-52" y="-96" width="104" height="100" fill="transparent"/>' + MAISA + MARCIO
+      + '<path class="coracao" d="M0 -100C-6 -110 -20 -106 -16 -94L0 -80L16 -94C20 -106 6 -110 0 -100Z" fill="#e63946"/>'
+      + '</g><g class="fala" aria-live="polite"><rect y="-142" height="34" rx="17"/><path d="M-7 -109L0 -100L7 -109Z"/><text x="0" y="-119" text-anchor="middle"></text></g></g></g></svg>';
+
+    container.insertAdjacentHTML('afterbegin', html);
+    const svg = container.querySelector('svg');
+    const pos = svg.querySelector('.mascotes-pos');
+    const mascotes = svg.querySelector('.mascotes');
+    const fala = svg.querySelector('.fala');
+    let timerFala = null;
+    let timerAndar = null;
+    let destinoAtual = DESTINO_PADRAO;
+
+    function falar(texto) {
+      const t = fala.querySelector('text');
+      t.textContent = texto;
+      fala.classList.add('visivel');
+      let medida = 0;
+      try { medida = t.getComputedTextLength(); } catch (e) { medida = 0; }
+      const largura = (medida || texto.length * LARGURA_CARACTERE_FALA) + PADDING_FALA;
+      const r = fala.querySelector('rect');
+      r.setAttribute('x', -largura / 2);
+      r.setAttribute('width', largura);
+      fala.classList.add('visivel');
+      clearTimeout(timerFala);
+      timerFala = setTimeout(function () { fala.classList.remove('visivel'); }, DURACAO_FALA_MS);
+    }
+
+    function irPara(idComodo) {
+      const c = COMODOS.find(function (x) { return x.id === idComodo && x.destino; });
+      const destino = c ? c.destino : DESTINO_PADRAO;
+      const distancia = Math.hypot(destino[0] - destinoAtual[0], destino[1] - destinoAtual[1]);
+      destinoAtual = destino;
+      pos.style.transform = 'translate(' + destino[0] + 'px,' + destino[1] + 'px)';
+      if (distancia > 0) {
+        mascotes.classList.add('andando');
+        clearTimeout(timerAndar);
+        timerAndar = setTimeout(function () { mascotes.classList.remove('andando'); }, 1200);
+      }
+      falar(c ? c.fala : (FALAS_EXTRAS[idComodo] || FALAS_EXTRAS.todos));
+    }
+
+    function ligarBotao(elemento, acao) {
+      elemento.addEventListener('click', acao);
+      elemento.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); acao(e); }
+      });
+    }
+
+    svg.querySelectorAll('.comodo').forEach(function (g) {
+      ligarBotao(g, function () { opcoes.aoSelecionar(g.dataset.comodo); });
+    });
+
+    ligarBotao(mascotes, function (e) {
+      e.stopPropagation();
+      mascotes.classList.toggle('chapeu');
+      falar(mascotes.classList.contains('chapeu') ? '¡Olé!' : 'Hasta luego, chapéu!');
+    });
+
+    ligarBotao(svg.querySelector('.guarda-chuva'), function () {
+      falar('Lendá… espera… rio!');
+      if (opcoes.aoGuardaChuva) opcoes.aoGuardaChuva();
+    });
+
+    function medirRotulos() {
+      svg.querySelectorAll('.rotulo').forEach(function (g) {
+        const texto = g.querySelector('text');
+        let largura;
+        try { largura = texto.getComputedTextLength(); } catch (e) { largura = 0; }
+        if (!largura) largura = texto.textContent.length * LARGURA_CARACTERE;
+        const rect = g.querySelector('rect');
+        const fonte = parseFloat(getComputedStyle(texto).fontSize) || ALTURA_ROTULO / 1.6;
+        const altura = Math.max(ALTURA_ROTULO, fonte * 1.6);
+        rect.setAttribute('width', largura + PADDING_ROTULO);
+        rect.setAttribute('height', altura);
+        rect.setAttribute('rx', altura / 2);
+        texto.setAttribute('y', parseFloat(rect.getAttribute('y')) + altura / 2 + fonte * 0.36);
+      });
+    }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(medirRotulos);
+    let larguraAnterior = 0;
+    const observador = new ResizeObserver(function () {
+      const largura = svg.clientWidth;
+      if (largura !== larguraAnterior) { larguraAnterior = largura; medirRotulos(); }
+    });
+    observador.observe(svg);
 
     return {
-      /** Atualiza o preenchimento de cada cômodo (0 a 100). */
-      atualizar: function (progresso, nomes) {
-        grupos.forEach(function (item) {
-          const p = Math.min(PERCENTUAL_MAXIMO, Math.max(0, progresso[item.dados.id] || 0));
-          item.enche.style.transform = 'scaleY(' + (p / PERCENTUAL_MAXIMO) + ')';
-          item.pct.textContent = Math.round(p) + '%';
-          item.g.setAttribute('aria-label', (nomes[item.dados.id] || item.dados.nome) + ', ' + Math.round(p) + '% presenteado');
+      /** Pinta os pisos (0 a 100), atualiza rótulos e mostra os móveis já presenteados. */
+      atualizar: function (progresso, nomes, estadoItens) {
+        COMODOS.forEach(function (c, i) {
+          const p = Math.min(PERCENTUAL_MAXIMO, Math.max(0, progresso[c.id] || 0));
+          animarPiso(svg.querySelector('#prog-' + i + ' rect'), c.caixa, p / PERCENTUAL_MAXIMO);
+          svg.querySelector('.rotulo[data-i="' + i + '"] text').textContent = c.nome + ' · ' + Math.round(p) + '%';
+          svg.querySelector('.comodo[data-i="' + i + '"]').setAttribute('aria-label', (nomes[c.id] || c.nome) + ', ' + Math.round(p) + '% presenteado');
+        });
+        medirRotulos();
+
+        let ordem = 0;
+        svg.querySelectorAll('.movel').forEach(function (g) {
+          const item = estadoItens[g.dataset.movel];
+          const estado = !item || item.dadas <= 0 ? 'pendente' : (item.dadas >= item.cotas ? 'completo' : 'parcial');
+          g.setAttribute('class', 'movel ' + estado);
+          if (estado === 'completo') g.style.animationDelay = (ordem++ * ATRASO_MOVEL_MS) + 'ms';
         });
       },
       /** Destaca o cômodo selecionado (ou nenhum). */
       destacar: function (idComodo) {
-        grupos.forEach(function (item) {
-          item.g.classList.toggle('ativo', item.dados.id === idComodo);
-          item.g.setAttribute('aria-pressed', String(item.dados.id === idComodo));
+        svg.querySelectorAll('.comodo').forEach(function (g) {
+          const ativo = g.dataset.comodo === idComodo;
+          g.classList.toggle('ativo', ativo);
+          g.setAttribute('aria-pressed', String(ativo));
         });
+      },
+      irPara: irPara,
+      falar: falar,
+      /** Mascotes pulam de alegria. */
+      comemorar: function () {
+        mascotes.classList.remove('pulo');
+        void mascotes.getBoundingClientRect();
+        mascotes.classList.add('pulo');
+        setTimeout(function () { mascotes.classList.remove('pulo'); }, DURACAO_PULO_MS);
       }
     };
   }

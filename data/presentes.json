@@ -10,14 +10,14 @@
     "cidade": "Caucaia"
   },
   "comodos": [
-    { "id": "cozinha", "nome": "Copa e cozinha" },
-    { "id": "sala", "nome": "Sala" },
-    { "id": "varanda", "nome": "Varanda" },
-    { "id": "suite", "nome": "Suíte do casal" },
-    { "id": "quarto", "nome": "Quarto reversível" },
-    { "id": "banheiros", "nome": "Banheiros" },
-    { "id": "servico", "nome": "Área de serviço" },
-    { "id": "extras", "nome": "Extras da vida a dois" }
+    { "id": "cozinha", "nome": "Copa e cozinha", "cor": "#ff6b4a" },
+    { "id": "sala", "nome": "Sala", "cor": "#f4a100" },
+    { "id": "varanda", "nome": "Varanda", "cor": "#2ec4b6" },
+    { "id": "suite", "nome": "Suíte do casal", "cor": "#e63977" },
+    { "id": "quarto", "nome": "Quarto reversível", "cor": "#3a86ff" },
+    { "id": "banheiros", "nome": "Banheiros", "cor": "#00a6c7" },
+    { "id": "servico", "nome": "Área de serviço", "cor": "#6aa318" },
+    { "id": "extras", "nome": "Extras da vida a dois", "cor": "#9b5de5" }
   ],
   "presentes": [
     { "id": "cz-jantar", "comodo": "cozinha", "nome": "Aparelho de jantar", "descricao": "Pra receber a família inteira à mesa.", "valor": 300, "cotas": 6, "cotasPresenteadas": 0 },
@@ -64,8 +64,9 @@
 
     { "id": "ex-rancho", "comodo": "extras", "nome": "Primeiro rancho do mês", "descricao": "A despensa vazia agradece.", "valor": 500, "cotas": 10, "cotasPresenteadas": 0 },
     { "id": "ex-iptu", "comodo": "extras", "nome": "Ajuda no primeiro IPTU", "descricao": "O presente menos romântico e mais útil.", "valor": 300, "cotas": 6, "cotasPresenteadas": 0 },
-    { "id": "ex-jantar", "comodo": "extras", "nome": "Jantar de inauguração", "descricao": "Só os dois, pra comemorar.", "valor": 200, "cotas": 4, "cotasPresenteadas": 0 },
-    { "id": "ex-pizza", "comodo": "extras", "nome": "Pizza da mudança", "descricao": "Porque ninguém cozinha no dia da mudança.", "valor": 80, "cotas": 2, "cotasPresenteadas": 0 }
+    { "id": "ex-praia", "comodo": "extras", "nome": "Day use na praia", "descricao": "Um dia de mar pra descansar da mudança.", "valor": 200, "cotas": 4, "cotasPresenteadas": 0 },
+    { "id": "ex-tapas", "comodo": "extras", "nome": "Noite de tapas e sangria", "descricao": "¡Salud! Um jantarzinho espanhol pra inaugurar.", "valor": 200, "cotas": 4, "cotasPresenteadas": 0 },
+    { "id": "ex-pizza", "comodo": "extras", "nome": "Pizza da mudança", "descricao": "Porque ninguém cozinha no dia da mudança (e pizza é sagrada).", "valor": 80, "cotas": 2, "cotasPresenteadas": 0 }
   ],
   "jaGanhamos": [
     { "nome": "Kit de panelas", "de": "Presente de mãe" },

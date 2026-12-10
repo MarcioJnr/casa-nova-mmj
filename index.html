@@ -4,67 +4,89 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Casa nova MMJ</title>
-  <meta name="claude:search" content="Lista de presentes interativa para um chá de casa nova. O visitante toca nos cômodos de uma planta baixa da casa, escolhe um presente ou cotas dele e paga por PIX com QR Code gerado com o valor certo. A planta se enche de amarelo conforme os presentes chegam. Também chamada de wishlist, lista de chá de casa nova ou lista de presentes com PIX.">
+  <meta name="claude:search" content="Lista de presentes interativa e colorida para um chá de casa nova, com clima de praia. O visitante toca nos cômodos de uma planta baixa ilustrada, onde dois mascotes passeiam, escolhe um presente ou cotas dele e paga por PIX com QR Code gerado com o valor certo. Os pisos se pintam e os móveis aparecem na planta conforme os presentes chegam. Também chamada de wishlist, lista de chá de casa nova ou lista de presentes com PIX.">
   <meta name="description" content="Nossa lista de presentes de casa nova. Escolha um cômodo, um presente e faça o PIX.">
+  <meta name="theme-color" content="#9ee3f0">
   <meta property="og:title" content="Chá de casa nova · MMJ">
-  <meta property="og:description" content="Escolha um cômodo da nossa casa e ajude a completar ela com um presente.">
+  <meta property="og:description" content="Escolha um cômodo da nossa casa e ajude a mobiliar ela com um presente.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23ff6b4a'/%3E%3Ctext x='32' y='41' font-family='Arial' font-weight='700' font-size='22' fill='white' text-anchor='middle'%3EMMJ%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/estilo.css">
 </head>
 <body>
   <header class="band topo">
-    <div class="topo-texto">
-      <p class="monograma" aria-hidden="true">MMJ</p>
-      <h1>Chá de casa nova</h1>
-      <p class="casal" id="casal">Maísa &amp; Márcio</p>
-      <p class="intro">Sua presença já é o nosso presente. Se quiser ajudar a completar a casa, toque num cômodo da planta e escolha alguma coisa. Pode ser o item inteiro ou só uma cota.</p>
-      <div class="progresso" aria-live="polite">
-        <p class="progresso-numero"><strong id="pct-geral">0%</strong> da casa montada</p>
-        <div class="barra"><span id="barra-geral"></span></div>
-        <p class="progresso-legenda" id="legenda-geral">Carregando a lista…</p>
+    <div class="sol-ceu" aria-hidden="true"></div>
+    <div class="nuvem n1" aria-hidden="true"></div>
+    <div class="nuvem n2" aria-hidden="true"></div>
+    <div class="miolo">
+      <div class="topo-texto">
+        <p class="monograma"><b>MMJ</b>Café da tarde de casa nova</p>
+        <h1>Chá de casa nova</h1>
+        <p class="casal" id="casal">Maísa &amp; Márcio</p>
+        <p class="intro"><em>Crianças, vou contar a história de como montamos a nossa casa…</em>E você faz parte dela! Toque num cômodo, escolha um presente (inteiro ou só uma cota) e veja o móvel aparecer na planta.</p>
+        <div class="progresso" aria-live="polite">
+          <p class="progresso-numero"><strong id="pct-geral">0%</strong> da casa montada</p>
+          <div class="barra"><span id="barra-geral"></span></div>
+          <p class="progresso-legenda" id="legenda-geral">Carregando a lista…</p>
+        </div>
       </div>
+      <figure class="planta" id="planta">
+        <figcaption>Toque num cômodo (e em quem estiver passeando por lá)</figcaption>
+      </figure>
     </div>
-    <figure class="planta" id="planta">
-      <figcaption>Toque num cômodo</figcaption>
-    </figure>
+    <svg class="onda" viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M-180 40Q0 0 180 40T540 40T900 40T1260 40T1620 40V100H-180Z"/>
+      <path d="M-180 60Q0 20 180 60T540 60T900 60T1260 60T1620 60V100H-180Z"/>
+    </svg>
   </header>
 
   <main>
     <section class="band lista" id="lista" aria-labelledby="titulo-lista">
-      <div class="lista-cabeca">
-        <h2 id="titulo-lista">Todos os presentes</h2>
-        <nav class="chips" id="chips" aria-label="Filtrar por cômodo"></nav>
-      </div>
-      <div class="grade" id="grade">
-        <p class="vazio">Carregando presentes…</p>
+      <div class="miolo">
+        <div class="lista-cabeca">
+          <div>
+            <h2 id="titulo-lista">Todos os presentes</h2>
+            <p>Os valores são sugestões. Cada quadradinho é uma cota.</p>
+          </div>
+          <nav class="chips" id="chips" aria-label="Filtrar por cômodo"></nav>
+        </div>
+        <div class="grade" id="grade">
+          <p class="vazio">Carregando presentes…</p>
+        </div>
       </div>
     </section>
 
     <section class="band extras">
-      <div class="livre">
-        <h2>Prefere escolher o valor?</h2>
-        <p>Vale qualquer quantia. A gente usa no que ainda faltar na casa.</p>
-        <form id="form-livre" class="livre-form" novalidate>
-          <label for="valor-livre">Valor</label>
-          <div class="livre-linha">
-            <span class="moeda">R$</span>
-            <input id="valor-livre" type="number" inputmode="decimal" min="1" step="1" placeholder="50">
-            <button type="submit" class="botao">Gerar PIX</button>
-          </div>
-          <p class="erro" id="erro-livre" role="alert"></p>
-        </form>
-      </div>
-      <div class="ganhamos">
-        <h2>Já ganhamos</h2>
-        <ul id="ja-ganhamos"></ul>
+      <div class="miolo">
+        <div class="livre">
+          <h2>Prefere escolher o valor?</h2>
+          <p>Vale qualquer quantia. A gente usa no que ainda faltar (ou numa pizza, quem sabe).</p>
+          <form id="form-livre" class="livre-form" novalidate>
+            <label for="valor-livre">Valor</label>
+            <div class="livre-linha">
+              <span class="moeda">R$</span>
+              <input id="valor-livre" type="number" inputmode="decimal" min="1" step="1" placeholder="50">
+              <button type="submit" class="botao">Gerar PIX</button>
+            </div>
+            <p class="erro" id="erro-livre" role="alert"></p>
+          </form>
+        </div>
+        <div class="ganhamos">
+          <h2>Já ganhamos</h2>
+          <ul id="ja-ganhamos"></ul>
+        </div>
       </div>
     </section>
   </main>
 
   <footer class="band rodape">
-    <p>Feito com carinho por <strong>MMJ</strong>. Os valores são sugestões, e a lista é atualizada pela gente depois de cada PIX.</p>
+    <svg class="onda" viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M-180 40Q0 0 180 40T540 40T900 40T1260 40T1620 40V100H-180Z"/>
+      <path d="M-180 60Q0 20 180 60T540 60T900 60T1260 60T1620 60V100H-180Z"/>
+    </svg>
+    <p>Feito com carinho (e pizza) por <strong>MMJ</strong>. A lista é atualizada pela gente depois de cada PIX.</p>
   </footer>
 
   <dialog id="modal" aria-labelledby="modal-titulo">
@@ -75,6 +97,7 @@
 
   <script src="js/vendor/qrcode.js"></script>
   <script src="js/pix.js"></script>
+  <script src="js/moveis.js"></script>
   <script src="js/planta.js"></script>
   <script src="js/app.js"></script>
 </body>

@@ -1,0 +1,86 @@
+/**
+ * Desenhos dos móveis da planta (coordenadas absolutas da planta).
+ * FIXOS: o que a casa já tem. ITENS: um desenho por presente (chave = id do presente).
+ * Item sem desenho aqui continua funcionando, só não aparece na planta.
+ */
+(function (global) {
+  'use strict';
+
+  const FIXOS = [
+    // Cozinha: bancada, pia, fogão, geladeira e mesa com cadeiras
+    '<rect x="520" y="6" width="180" height="38" rx="4" class="f"/>',
+    '<rect x="558" y="12" width="40" height="26" rx="7" class="f2"/>',
+    '<rect x="630" y="10" width="54" height="30" rx="3" class="f2"/>',
+    '<circle cx="643" cy="18" r="5" class="f3"/><circle cx="671" cy="18" r="5" class="f3"/><circle cx="643" cy="32" r="5" class="f3"/><circle cx="671" cy="32" r="5" class="f3"/>',
+    '<rect x="706" y="6" width="38" height="56" rx="5" class="f"/><line x1="706" y1="26" x2="744" y2="26" class="fl"/>',
+    '<rect x="580" y="90" width="22" height="18" rx="5" class="f2"/><rect x="648" y="90" width="22" height="18" rx="5" class="f2"/>',
+    '<rect x="580" y="182" width="22" height="18" rx="5" class="f2"/><rect x="648" y="182" width="22" height="18" rx="5" class="f2"/>',
+    '<rect x="565" y="106" width="120" height="78" rx="10" class="f"/>',
+    // Sala: sofá e rack com TV
+    '<rect x="160" y="8" width="170" height="48" rx="12" class="f"/><rect x="160" y="8" width="170" height="14" rx="7" class="f2"/>',
+    '<rect x="160" y="8" width="16" height="48" rx="7" class="f2"/><rect x="314" y="8" width="16" height="48" rx="7" class="f2"/>',
+    '<rect x="114" y="226" width="126" height="14" rx="3" class="f2"/><rect x="132" y="220" width="90" height="6" rx="2" class="f3"/>',
+    // Banheiros: pia, vaso e box
+    '<rect x="18" y="254" width="44" height="30" rx="9" class="f"/><rect x="88" y="252" width="32" height="12" rx="3" class="f"/><ellipse cx="104" cy="282" rx="15" ry="19" class="f"/>',
+    '<line x1="176" y1="250" x2="176" y2="355" class="vidro"/><circle cx="210" cy="300" r="4" class="f3"/>',
+    '<rect x="523" y="254" width="44" height="30" rx="9" class="f"/><rect x="593" y="252" width="32" height="12" rx="3" class="f"/><ellipse cx="609" cy="282" rx="15" ry="19" class="f"/>',
+    '<line x1="681" y1="250" x2="681" y2="355" class="vidro"/><circle cx="715" cy="300" r="4" class="f3"/>',
+    // Suíte: cama de casal e criados-mudos
+    '<rect x="90" y="448" width="140" height="164" rx="8" class="f"/><rect x="86" y="604" width="148" height="10" rx="3" class="f3"/>',
+    '<rect x="56" y="588" width="26" height="22" rx="4" class="f2"/><rect x="238" y="588" width="26" height="22" rx="4" class="f2"/>',
+    // Quarto: escrivaninha e duas camas de solteiro
+    '<rect x="380" y="368" width="92" height="26" rx="4" class="f"/>',
+    '<rect x="520" y="450" width="62" height="160" rx="6" class="f"/><rect x="518" y="604" width="66" height="10" rx="3" class="f3"/>',
+    '<rect x="640" y="450" width="62" height="160" rx="6" class="f"/><rect x="638" y="604" width="66" height="10" rx="3" class="f3"/>',
+    // Serviço: tanque e máquina de lavar
+    '<rect x="760" y="8" width="42" height="36" rx="5" class="f"/><rect x="767" y="14" width="28" height="22" rx="5" class="f2"/>',
+    '<rect x="880" y="8" width="52" height="52" rx="6" class="f"/><circle cx="906" cy="34" r="16" class="f2"/><circle cx="906" cy="34" r="9" class="vidro-f"/>'
+  ].join('');
+
+  const ITENS = {
+    // Cozinha
+    'cz-jantar': '<circle cx="590" cy="128" r="12" fill="#fff" stroke="#ff6b4a" stroke-width="2.5"/><circle cx="660" cy="128" r="12" fill="#fff" stroke="#ff6b4a" stroke-width="2.5"/><circle cx="590" cy="162" r="12" fill="#fff" stroke="#ff6b4a" stroke-width="2.5"/><circle cx="660" cy="162" r="12" fill="#fff" stroke="#ff6b4a" stroke-width="2.5"/><circle cx="590" cy="128" r="6" fill="#ffd6cc"/><circle cx="660" cy="128" r="6" fill="#ffd6cc"/><circle cx="590" cy="162" r="6" fill="#ffd6cc"/><circle cx="660" cy="162" r="6" fill="#ffd6cc"/>',
+    'cz-copos': '<circle cx="608" cy="140" r="4.5" fill="#bde0fe" stroke="#3a86ff" stroke-width="1.5"/><circle cx="617" cy="148" r="4.5" fill="#bde0fe" stroke="#3a86ff" stroke-width="1.5"/><circle cx="606" cy="152" r="4.5" fill="#bde0fe" stroke="#3a86ff" stroke-width="1.5"/>',
+    'cz-tacas': '<circle cx="640" cy="142" r="5.5" fill="#ffe5ec" stroke="#e63977" stroke-width="1.8"/><circle cx="645" cy="153" r="5.5" fill="#ffe5ec" stroke="#e63977" stroke-width="1.8"/>',
+    'cz-garrafa': '<circle cx="625" cy="124" r="7" fill="#ff6b4a" stroke="#9d2f1b" stroke-width="1.5"/><circle cx="625" cy="124" r="2.5" fill="#9d2f1b"/>',
+    'cz-faqueiro': '<rect x="614" y="160" width="3" height="16" rx="1.5" fill="#8d99ae"/><rect x="620" y="160" width="3" height="16" rx="1.5" fill="#8d99ae"/><rect x="626" y="160" width="3" height="16" rx="1.5" fill="#8d99ae"/><rect x="632" y="160" width="3" height="16" rx="1.5" fill="#8d99ae"/>',
+    'cz-facas': '<rect x="604" y="16" width="20" height="22" rx="3" fill="#a0673a" stroke="#6b3f1d" stroke-width="1.5"/><line x1="609" y1="16" x2="609" y2="24" stroke="#222" stroke-width="2.5"/><line x1="614" y1="16" x2="614" y2="24" stroke="#222" stroke-width="2.5"/><line x1="619" y1="16" x2="619" y2="24" stroke="#222" stroke-width="2.5"/>',
+    'cz-tabuas': '<rect x="526" y="13" width="26" height="24" rx="5" fill="#d4a373" stroke="#9c6b3c" stroke-width="1.5"/><circle cx="531" cy="25" r="2.2" fill="#9c6b3c"/>',
+    'cz-utensilios': '<line x1="507" y1="64" x2="507" y2="112" stroke="#6c757d" stroke-width="2"/><rect x="509" y="68" width="8" height="12" rx="4" fill="#ff6b4a"/><rect x="509" y="84" width="8" height="12" rx="2" fill="#ffb703"/><rect x="509" y="100" width="8" height="10" rx="4" fill="#2ec4b6"/>',
+    'cz-potes': '<rect x="506" y="124" width="14" height="14" rx="4" fill="#e0fbfc" stroke="#0fa3b1" stroke-width="2"/><rect x="522" y="124" width="14" height="14" rx="4" fill="#e0fbfc" stroke="#0fa3b1" stroke-width="2"/><rect x="514" y="140" width="14" height="14" rx="4" fill="#e0fbfc" stroke="#0fa3b1" stroke-width="2"/>',
+    'cz-assadeiras': '<rect x="506" y="164" width="34" height="22" rx="4" fill="#ced4da" stroke="#6c757d" stroke-width="2"/><rect x="512" y="169" width="22" height="12" rx="3" fill="#f4a261"/>',
+    'cz-panos': '<rect x="733" y="118" width="11" height="26" rx="2" fill="#ffb703"/><line x1="733" y1="126" x2="744" y2="126" stroke="#e63946" stroke-width="2"/><rect x="733" y="150" width="11" height="26" rx="2" fill="#e63946"/><line x1="733" y1="158" x2="744" y2="158" stroke="#fff" stroke-width="2"/>',
+    // Sala
+    'sl-tapete': '<rect x="168" y="86" width="168" height="104" rx="14" fill="#ffe3a3" stroke="#ffb703" stroke-width="3"/><rect x="184" y="100" width="136" height="76" rx="8" fill="none" stroke="#ff6b4a" stroke-width="2" stroke-dasharray="7 5"/><circle cx="252" cy="138" r="14" fill="#ff6b4a" opacity=".5"/>',
+    'sl-almofadas': '<rect x="182" y="26" width="24" height="22" rx="7" fill="#ffb703" stroke="#c98a00" stroke-width="1.5"/><rect x="284" y="26" width="24" height="22" rx="7" fill="#ff6b4a" stroke="#c1452a" stroke-width="1.5"/>',
+    'sl-manta': '<rect x="222" y="24" width="48" height="30" rx="4" fill="#2ec4b6" stroke="#178a80" stroke-width="1.5"/><line x1="226" y1="54" x2="226" y2="60" stroke="#178a80" stroke-width="2"/><line x1="236" y1="54" x2="236" y2="60" stroke="#178a80" stroke-width="2"/><line x1="246" y1="54" x2="246" y2="60" stroke="#178a80" stroke-width="2"/><line x1="256" y1="54" x2="256" y2="60" stroke="#178a80" stroke-width="2"/><line x1="266" y1="54" x2="266" y2="60" stroke="#178a80" stroke-width="2"/>',
+    'sl-luminaria': '<circle cx="128" cy="74" r="24" fill="#ffd60a" opacity=".28"/><circle cx="128" cy="74" r="13" fill="#fff3b0" stroke="#ffb703" stroke-width="2.5"/><circle cx="128" cy="74" r="4" fill="#ffb703"/>',
+    'sl-quadros': '<rect x="486" y="46" width="9" height="40" rx="2" fill="#3a86ff"/><rect x="486" y="96" width="9" height="30" rx="2" fill="#ff6b4a"/><rect x="486" y="136" width="9" height="24" rx="2" fill="#2ec4b6"/>',
+    // Varanda
+    'vr-rede': '<line x1="12" y1="48" x2="24" y2="62" stroke="#6b3f1d" stroke-width="2"/><line x1="94" y1="158" x2="84" y2="148" stroke="#6b3f1d" stroke-width="2"/><path d="M24 62 Q72 90 84 148 Q38 122 24 62Z" fill="#ff6b4a" stroke="#c1121f" stroke-width="2"/><path d="M34 76 Q66 96 76 136" fill="none" stroke="#ffd60a" stroke-width="4"/><path d="M28 70 Q70 92 80 142" fill="none" stroke="#2ec4b6" stroke-width="3"/>',
+    'vr-plantas': '<circle cx="24" cy="196" r="14" fill="#8ac926"/><circle cx="24" cy="196" r="7" fill="#4f772d"/><circle cx="32" cy="226" r="12" fill="#6a994e"/><circle cx="32" cy="226" r="5" fill="#ffb703"/>',
+    'vr-luzes': '<path d="M6 10 Q30 22 52 10 Q76 22 100 10" fill="none" stroke="#6c757d" stroke-width="1.5"/><circle cx="18" cy="15" r="4" fill="#ffd60a"/><circle cx="36" cy="16" r="4" fill="#ff6b4a"/><circle cx="64" cy="15" r="4" fill="#2ec4b6"/><circle cx="84" cy="16" r="4" fill="#ffd60a"/>',
+    // Suíte
+    'st-jogocama': '<rect x="96" y="470" width="128" height="132" rx="6" fill="#ffcad4" stroke="#e63977" stroke-width="1.5"/>',
+    'st-edredom': '<rect x="93" y="451" width="134" height="80" rx="7" fill="#e63977"/><path d="M93 471H227M93 491H227M93 511H227" stroke="#ff8fab" stroke-width="2"/>',
+    'st-travesseiros': '<rect x="102" y="578" width="52" height="22" rx="9" fill="#fff" stroke="#e63977" stroke-width="2"/><rect x="166" y="578" width="52" height="22" rx="9" fill="#fff" stroke="#e63977" stroke-width="2"/>',
+    'st-espelho': '<rect x="351" y="398" width="10" height="96" rx="4" fill="#caf0f8" stroke="#0fa3b1" stroke-width="2"/><line x1="354" y1="408" x2="358" y2="420" stroke="#fff" stroke-width="2"/>',
+    // Quarto
+    'qt-cadeira': '<rect x="410" y="440" width="30" height="8" rx="4" fill="#1d3557"/><circle cx="425" cy="422" r="15" fill="#3a86ff" stroke="#1d3557" stroke-width="2.5"/><circle cx="425" cy="422" r="5" fill="#1d3557"/>',
+    'qt-jogocama': '<rect x="524" y="468" width="54" height="124" rx="5" fill="#a0c4ff" stroke="#3a86ff" stroke-width="1.5"/><rect x="644" y="468" width="54" height="124" rx="5" fill="#ffd6a5" stroke="#f4a261" stroke-width="1.5"/>',
+    'qt-caixas': '<rect x="390" y="562" width="32" height="26" rx="3" fill="#ffb703" stroke="#c98a00" stroke-width="1.5"/><rect x="426" y="568" width="28" height="20" rx="3" fill="#2ec4b6" stroke="#178a80" stroke-width="1.5"/><rect x="396" y="538" width="24" height="20" rx="3" fill="#ff6b4a" stroke="#c1452a" stroke-width="1.5"/>',
+    // Banheiros
+    'bh-toalhas': '<rect x="136" y="252" width="30" height="11" rx="3" fill="#00b4d8"/><line x1="136" y1="258" x2="166" y2="258" stroke="#fff" stroke-width="1.5"/><rect x="641" y="252" width="30" height="11" rx="3" fill="#ff6b4a"/><line x1="641" y1="258" x2="671" y2="258" stroke="#fff" stroke-width="1.5"/>',
+    'bh-tapetes': '<rect x="190" y="320" width="42" height="26" rx="8" fill="#90e0ef" stroke="#00b4d8" stroke-width="2"/><rect x="695" y="320" width="42" height="26" rx="8" fill="#ffd6cc" stroke="#ff6b4a" stroke-width="2"/>',
+    'bh-kit': '<circle cx="533" cy="300" r="5" fill="#ffb703"/><circle cx="546" cy="300" r="4.5" fill="#e63977"/><rect x="555" y="294" width="9" height="12" rx="3" fill="#2ec4b6"/>',
+    // Serviço
+    'sv-varal': '<rect x="812" y="10" width="56" height="34" rx="2" fill="none" stroke="#8ac926" stroke-width="2"/><line x1="812" y1="22" x2="868" y2="22" stroke="#8ac926" stroke-width="1.5"/><line x1="812" y1="33" x2="868" y2="33" stroke="#8ac926" stroke-width="1.5"/><rect x="818" y="14" width="10" height="14" rx="2" fill="#ff6b4a"/><rect x="836" y="14" width="10" height="18" rx="2" fill="#3a86ff"/><rect x="854" y="14" width="9" height="12" rx="2" fill="#ffb703"/>',
+    'sv-aspirador': '<rect x="846" y="50" width="6" height="36" rx="3" fill="#8ac926"/><rect x="838" y="84" width="22" height="9" rx="3" fill="#343a40"/><circle cx="849" cy="52" r="5" fill="#343a40"/>',
+    'sv-tabua': '<path d="M878 66H922L934 73L922 80H878Z" fill="#caf0f8" stroke="#0fa3b1" stroke-width="2"/>',
+    'sv-cesto': '<circle cx="922" cy="106" r="12" fill="#e9c46a" stroke="#b5892c" stroke-width="2"/><path d="M913 102H931M913 108H931" stroke="#b5892c" stroke-width="1.5"/>',
+    'sv-limpeza': '<circle cx="774" cy="62" r="10" fill="#00b4d8" stroke="#0077b6" stroke-width="2"/><line x1="790" y1="50" x2="800" y2="82" stroke="#8b5a2b" stroke-width="3"/><rect x="793" y="80" width="15" height="8" rx="2" fill="#ffb703"/>',
+    'sv-ferramentas': '<rect x="755" y="168" width="40" height="24" rx="4" fill="#e63946" stroke="#9d0208" stroke-width="2"/><path d="M767 168V162H783V168" fill="none" stroke="#9d0208" stroke-width="2.5"/>'
+  };
+
+  global.Moveis = { FIXOS: FIXOS, ITENS: ITENS };
+})(window);
