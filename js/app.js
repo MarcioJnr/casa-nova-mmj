@@ -528,7 +528,7 @@
       ? 'Reservamos pra você, e o presente já aparece na planta. É só entregar pra gente no dia do almoço. Até lá!'
       : jaConfirmado
         ? 'Seu PIX já chegou por aqui e o presente está confirmado na planta. Te esperamos no almoço!'
-        : 'Seu presente já aparece na planta. Assim que o PIX cair, a gente confirma por aqui. Te esperamos no almoço!');
+        : 'Seu presente já aparece na planta. Assim que o PIX cair, ele é confirmado sozinho. Se o PIX não chegar em 24 horas, a reserva é liberada. Te esperamos no almoço!');
     $('#modal-corpo').innerHTML =
       '<button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>'
       + '<div class="obrigado"><p class="grande">Muito obrigado!</p>'

@@ -85,8 +85,9 @@ com um botão para confirmar. PIX sem aviso pelo site é lançado em **Lançar u
 | `supabase/08_catalogo_restricoes.sql` | Regras dos campos (nome, cômodo, valor, código único, link `https://`) |
 | `supabase/09_pix_automatico.sql` | Tabela `pix_recebidos`, configuração privada e `registrar_pix_recebido` (conciliação pelos centavos) |
 | `supabase/10_aviso_depois_do_pix.sql` | "Fiz o PIX" tocado depois que o PIX já foi lido é ligado a ele (coluna `avisado_em`) |
+| `supabase/11_expirar_reservas.sql` | Reservas de PIX sem pagamento expiram em 24 h (pg_cron a cada 15 min); PIX tardio reaproveita a reserva expirada |
 
-Para montar o banco do zero, rode os scripts em ordem: 01 → 02 → 03 → 04 → 05 → 06 → 07 → 08 → 09 → 10.
+Para montar o banco do zero, rode os scripts em ordem: 01 → 02 → … → 11.
 
 - O público só consegue **reservar** (validado no banco, sem passar do total de partes) e **ler as contagens**. Nomes nunca saem do banco para o site.
 - Só e-mails da tabela `admins` leem, confirmam, descartam e lançam.
@@ -119,6 +120,10 @@ O banco confere pelos centavos:
 o aviso é ligado ao PIX que já entrou (mesmo presente, mesmas partes, mesmo valor): o nome aparece no painel
 e não nasce uma reserva duplicada. Contribuição livre avisada depois também tira o PIX de "revisar".
 Quem paga e nunca toca em "Fiz o PIX" não fica pendente: o PIX vira contribuição confirmada (sem nome).
+
+**Reserva sem pagamento expira em 24 h:** a cada 15 minutos o banco libera reservas de PIX aguardando há mais de 24 h
+(aparecem em "Descartados" como "Expirou"). "Entregar no dia" nunca expira. Se o PIX chegar depois (até 7 dias),
+a reserva expirada é reaproveitada e confirmada com o nome de quem avisou, desde que ainda haja partes livres.
 
 Segurança:
 - O script só aceita e-mails de `todomundo@nubank.com.br` que **passaram no DMARC** (autenticação verificada pelo próprio Gmail), então e-mail falso não confirma nada.

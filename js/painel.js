@@ -14,6 +14,8 @@
   const STATUS = { RESERVADO: 'reservado', CONFIRMADO: 'confirmado', DESCARTADO: 'descartado' };
   const ORIGEM_PAINEL = 'painel';
   const FORMA_NO_DIA = 'no_dia';
+  const HORAS_EXPIRACAO = 24;
+  const MS_POR_HORA = 3600000;
 
   const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
   const dataHora = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -235,6 +237,11 @@
     if (c.forma === FORMA_NO_DIA) texto.appendChild(el('p', 'etiqueta-dia', 'Vai entregar no dia do almoço'));
     if (c.origem === 'automatico') texto.appendChild(el('p', 'etiqueta-auto', 'Confirmado automaticamente pelo PIX'));
     if (c.status === STATUS.DESCARTADO && c.cancelado_por === 'convidado') texto.appendChild(el('p', 'etiqueta-cancelado', 'Cancelado pelo convidado'));
+    if (c.status === STATUS.DESCARTADO && c.cancelado_por === 'expirado') texto.appendChild(el('p', 'etiqueta-cancelado', 'Expirou: o PIX não chegou em 24 h'));
+    if (c.status === STATUS.RESERVADO && c.forma !== FORMA_NO_DIA) {
+      const restam = Math.max(0, Math.ceil(HORAS_EXPIRACAO - (Date.now() - new Date(c.criado_em).getTime()) / MS_POR_HORA));
+      texto.appendChild(el('p', '', restam > 0 ? 'Expira em ' + restam + ' h se o PIX não chegar' : 'Expirando…'));
+    }
     if (item && Math.abs(valorEsperado(item, c.partes, c.forma) - c.valor) > TOLERANCIA) {
       texto.appendChild(el('p', 'alerta', 'Valor esperado: ' + moeda.format(valorEsperado(item, c.partes, c.forma))));
     }
