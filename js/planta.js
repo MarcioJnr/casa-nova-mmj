@@ -31,14 +31,14 @@
     { id: 'quarto', nome: 'Quarto', d: 'M370 360H750V620H370Z', caixa: [370, 360, 380, 260], piso: 'madeira', rotulo: [600, 368], destino: [455, 530], fala: 'Escritório do dev!' }
   ];
 
-  const FALAS_EXTRAS = { todos: 'Bem-vindos!', extras: 'Pizza hoje?' };
+  const FALAS_EXTRAS = { todos: 'Bem-vindos!', extras: 'Obrigado pelo carinho!' };
 
   const PADROES =
     '<pattern id="piso-azulejo" width="40" height="40" patternUnits="userSpaceOnUse">'
     + '<rect width="40" height="40" fill="#e8f1ff"/><rect width="40" height="40" fill="none" stroke="#fff" stroke-width="2"/>'
-    + '<circle cx="20" cy="20" r="5" fill="#2a5db0"/><circle cx="20" cy="9" r="4" fill="#5b8def"/><circle cx="31" cy="20" r="4" fill="#5b8def"/>'
-    + '<circle cx="20" cy="31" r="4" fill="#5b8def"/><circle cx="9" cy="20" r="4" fill="#5b8def"/>'
-    + '<circle cx="0" cy="0" r="6" fill="#ffb703"/><circle cx="40" cy="0" r="6" fill="#ffb703"/><circle cx="0" cy="40" r="6" fill="#ffb703"/><circle cx="40" cy="40" r="6" fill="#ffb703"/></pattern>'
+    + '<circle cx="20" cy="20" r="5" fill="#2a5db0"/><circle cx="20" cy="9" r="4" fill="#6d8fc9"/><circle cx="31" cy="20" r="4" fill="#6d8fc9"/>'
+    + '<circle cx="20" cy="31" r="4" fill="#6d8fc9"/><circle cx="9" cy="20" r="4" fill="#6d8fc9"/>'
+    + '<circle cx="0" cy="0" r="6" fill="#d9a23c"/><circle cx="40" cy="0" r="6" fill="#d9a23c"/><circle cx="0" cy="40" r="6" fill="#d9a23c"/><circle cx="40" cy="40" r="6" fill="#d9a23c"/></pattern>'
     + '<pattern id="piso-madeira" width="80" height="20" patternUnits="userSpaceOnUse">'
     + '<rect width="80" height="20" fill="#f6cf98"/><line x1="0" y1="19.5" x2="80" y2="19.5" stroke="#e0ad6c" stroke-width="1.5"/>'
     + '<line x1="52" y1="0" x2="52" y2="20" stroke="#e0ad6c" stroke-width="1.5"/><path d="M8 7Q20 5 30 8" stroke="#ebbd80" fill="none"/></pattern>'
@@ -84,15 +84,8 @@
     + '<path d="M13 -60L2 -59L3 -53L11 -53Z" fill="rgba(233,216,255,.4)" stroke="#c9a227" stroke-width="1.6"/>'
     + '<path d="M-13 -60L-15 -63M13 -60L15 -63" stroke="#c9a227" stroke-width="1.6" stroke-linecap="round"/>'
     + '<path d="M-4 -47Q0 -43.5 4 -47Q0 -45.5 -4 -47Z" fill="#c1121f" stroke="#c1121f" stroke-width="1.6" stroke-linejoin="round"/>'
-    + '<circle cx="-16" cy="-50" r="2.2" fill="#00b4d8"/><circle cx="16" cy="-50" r="2.2" fill="#00b4d8"/>'
+    + '<circle cx="-16" cy="-50" r="2.2" fill="#4f9fb5"/><circle cx="16" cy="-50" r="2.2" fill="#4f9fb5"/>'
     + SOMBRERO + '</g></g>';
-
-  // Guarda-chuva amarelo (easter egg).
-  const GUARDA_CHUVA =
-    '<g class="guarda-chuva" role="button" tabindex="0" aria-label="Um guarda-chuva amarelo esquecido no corredor">'
-    + '<circle cx="300" cy="300" r="34" fill="transparent"/>'
-    + '<path d="M276 300Q300 268 324 300Q318 294 312 300Q306 294 300 300Q294 294 288 300Q282 294 276 300Z" fill="#ffd60a" stroke="#c99700" stroke-width="2"/>'
-    + '<path d="M300 300V322Q300 328 294 328Q289 328 289 323" fill="none" stroke="#5c4033" stroke-width="2.5" stroke-linecap="round"/></g>';
 
   function svgRotulo(c, indice) {
     const rot = c.vertical ? ' transform="rotate(-90 ' + c.rotulo[0] + ' ' + c.rotulo[1] + ')"' : '';
@@ -141,11 +134,11 @@
     COMODOS.forEach(function (c) { html += '<path d="' + c.d + '"/>'; });
     html += '</g><g class="rotulos">';
     COMODOS.forEach(function (c, i) { html += svgRotulo(c, i); });
-    html += '</g>' + GUARDA_CHUVA
+    html += '</g>'
       + '<g class="mascotes-pos" style="transform:translate(' + DESTINO_PADRAO[0] + 'px,' + DESTINO_PADRAO[1] + 'px)">'
       + '<g class="escala"><g class="mascotes" role="button" tabindex="0" aria-label="Maísa e Márcio. Toque para uma surpresa">'
       + '<rect x="-52" y="-96" width="104" height="100" fill="transparent"/>' + MAISA + MARCIO
-      + '<path class="coracao" d="M0 -100C-6 -110 -20 -106 -16 -94L0 -80L16 -94C20 -106 6 -110 0 -100Z" fill="#e63946"/>'
+      + '<path class="coracao" d="M0 -100C-6 -110 -20 -106 -16 -94L0 -80L16 -94C20 -106 6 -110 0 -100Z" fill="#c0504d"/>'
       + '</g><g class="fala" aria-live="polite"><rect y="-142" height="34" rx="17"/><path d="M-7 -109L0 -100L7 -109Z"/><text x="0" y="-119" text-anchor="middle"></text></g></g></g></svg>';
 
     container.insertAdjacentHTML('afterbegin', html);
@@ -203,10 +196,6 @@
       falar(mascotes.classList.contains('chapeu') ? '¡Olé!' : 'Hasta luego, chapéu!');
     });
 
-    ligarBotao(svg.querySelector('.guarda-chuva'), function () {
-      falar('Lendá… espera… rio!');
-      if (opcoes.aoGuardaChuva) opcoes.aoGuardaChuva();
-    });
 
     function medirRotulos() {
       svg.querySelectorAll('.rotulo').forEach(function (g) {

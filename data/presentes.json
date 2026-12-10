@@ -10,14 +10,14 @@
     "cidade": "Caucaia"
   },
   "comodos": [
-    { "id": "cozinha", "nome": "Copa e cozinha", "cor": "#ff6b4a" },
-    { "id": "sala", "nome": "Sala", "cor": "#f4a100" },
-    { "id": "varanda", "nome": "Varanda", "cor": "#2ec4b6" },
-    { "id": "suite", "nome": "Suíte do casal", "cor": "#e63977" },
-    { "id": "quarto", "nome": "Quarto reversível", "cor": "#3a86ff" },
-    { "id": "banheiros", "nome": "Banheiros", "cor": "#00a6c7" },
-    { "id": "servico", "nome": "Área de serviço", "cor": "#6aa318" },
-    { "id": "extras", "nome": "Extras da vida a dois", "cor": "#9b5de5" }
+    { "id": "cozinha", "nome": "Copa e cozinha", "cor": "#c8643b" },
+    { "id": "sala", "nome": "Sala", "cor": "#c9922a" },
+    { "id": "varanda", "nome": "Varanda", "cor": "#4f8f83" },
+    { "id": "suite", "nome": "Suíte do casal", "cor": "#b65c6f" },
+    { "id": "quarto", "nome": "Quarto reversível", "cor": "#4a6fa5" },
+    { "id": "banheiros", "nome": "Banheiros", "cor": "#3f8fa8" },
+    { "id": "servico", "nome": "Área de serviço", "cor": "#7d8f3c" },
+    { "id": "extras", "nome": "Extras da vida a dois", "cor": "#8b7355" }
   ],
   "presentes": [
     { "id": "cz-jantar", "comodo": "cozinha", "nome": "Aparelho de jantar", "descricao": "Pra receber a família inteira à mesa.", "valor": 300, "cotas": 6, "cotasPresenteadas": 0 },

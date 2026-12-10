@@ -4,28 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Casa nova MMJ</title>
-  <meta name="claude:search" content="Lista de presentes interativa e colorida para um chá de casa nova, com clima de praia. O visitante toca nos cômodos de uma planta baixa ilustrada, onde dois mascotes passeiam, escolhe um presente ou cotas dele e paga por PIX com QR Code gerado com o valor certo. Os pisos se pintam e os móveis aparecem na planta conforme os presentes chegam. Também chamada de wishlist, lista de chá de casa nova ou lista de presentes com PIX.">
+  <meta name="claude:search" content="Lista de presentes interativa e minimalista para um chá de casa nova. O visitante toca nos cômodos de uma planta baixa ilustrada, onde dois mascotes passeiam, escolhe um presente ou cotas dele e paga por PIX com QR Code gerado com o valor certo. Os pisos se pintam e os móveis aparecem na planta conforme os presentes chegam. Também chamada de wishlist, lista de chá de casa nova ou lista de presentes com PIX.">
   <meta name="description" content="Nossa lista de presentes de casa nova. Escolha um cômodo, um presente e faça o PIX.">
-  <meta name="theme-color" content="#9ee3f0">
+  <meta name="theme-color" content="#f7f3ec">
   <meta property="og:title" content="Chá de casa nova · MMJ">
   <meta property="og:description" content="Escolha um cômodo da nossa casa e ajude a mobiliar ela com um presente.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23ff6b4a'/%3E%3Ctext x='32' y='41' font-family='Arial' font-weight='700' font-size='22' fill='white' text-anchor='middle'%3EMMJ%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%232b59a6'/%3E%3Ctext x='32' y='41' font-family='Arial' font-weight='700' font-size='22' fill='white' text-anchor='middle'%3EMMJ%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/estilo.css">
 </head>
 <body>
   <header class="band topo">
-    <div class="sol-ceu" aria-hidden="true"></div>
-    <div class="nuvem n1" aria-hidden="true"></div>
-    <div class="nuvem n2" aria-hidden="true"></div>
     <div class="miolo">
       <div class="topo-texto">
         <p class="monograma"><b>MMJ</b>Café da tarde de casa nova</p>
         <h1>Chá de casa nova</h1>
         <p class="casal" id="casal">Maísa &amp; Márcio</p>
-        <p class="intro"><em>Crianças, vou contar a história de como montamos a nossa casa…</em>E você faz parte dela! Toque num cômodo, escolha um presente (inteiro ou só uma cota) e veja o móvel aparecer na planta.</p>
+        <p class="intro">Sua presença já é o nosso maior presente. Se quiser ajudar a mobiliar a casa, toque num cômodo da planta e escolha um presente. Os maiores estão divididos em partes de R$ 50, e cada presente que chega aparece desenhado na planta.</p>
         <div class="progresso" aria-live="polite">
           <p class="progresso-numero"><strong id="pct-geral">0%</strong> da casa montada</p>
           <div class="barra"><span id="barra-geral"></span></div>
@@ -33,13 +30,9 @@
         </div>
       </div>
       <figure class="planta" id="planta">
-        <figcaption>Toque num cômodo (e em quem estiver passeando por lá)</figcaption>
+        <figcaption>Toque num cômodo para ver os presentes</figcaption>
       </figure>
     </div>
-    <svg class="onda" viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M-180 40Q0 0 180 40T540 40T900 40T1260 40T1620 40V100H-180Z"/>
-      <path d="M-180 60Q0 20 180 60T540 60T900 60T1260 60T1620 60V100H-180Z"/>
-    </svg>
   </header>
 
   <main>
@@ -48,7 +41,7 @@
         <div class="lista-cabeca">
           <div>
             <h2 id="titulo-lista">Todos os presentes</h2>
-            <p>Os valores são sugestões. Cada quadradinho é uma cota.</p>
+            <p>Os valores são sugestões. Cada quadradinho é uma parte do presente.</p>
           </div>
           <nav class="chips" id="chips" aria-label="Filtrar por cômodo"></nav>
         </div>
@@ -62,7 +55,7 @@
       <div class="miolo">
         <div class="livre">
           <h2>Prefere escolher o valor?</h2>
-          <p>Vale qualquer quantia. A gente usa no que ainda faltar (ou numa pizza, quem sabe).</p>
+          <p>Vale qualquer quantia. A gente usa no que ainda faltar na casa.</p>
           <form id="form-livre" class="livre-form" novalidate>
             <label for="valor-livre">Valor</label>
             <div class="livre-linha">
@@ -82,11 +75,7 @@
   </main>
 
   <footer class="band rodape">
-    <svg class="onda" viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M-180 40Q0 0 180 40T540 40T900 40T1260 40T1620 40V100H-180Z"/>
-      <path d="M-180 60Q0 20 180 60T540 60T900 60T1260 60T1620 60V100H-180Z"/>
-    </svg>
-    <p>Feito com carinho (e pizza) por <strong>MMJ</strong>. A lista é atualizada pela gente depois de cada PIX.</p>
+    <p>Feito com carinho por <strong>MMJ</strong>. A lista é atualizada pela gente depois de cada PIX.</p>
   </footer>
 
   <dialog id="modal" aria-labelledby="modal-titulo">

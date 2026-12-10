@@ -15,7 +15,7 @@
   const MARGEM_QR = 2;
   const DURACAO_CONFETE_MS = 3200;
   const QUANTIDADE_CONFETE = 140;
-  const CORES_CONFETE = ['#ffc93c', '#ff6b4a', '#0fa3b1', '#e63977', '#2a5db0', '#8ac926'];
+  const CORES_CONFETE = ['#2b59a6', '#c8643b', '#d49a2a', '#4f8f83', '#b65c6f', '#e8dcc7'];
   const CHANCE_PIZZA = 0.18;
   const ATRASO_ROLAGEM_MS = 1500;
   const COR_PADRAO = '#5b6683';
@@ -142,7 +142,7 @@
       const completo = falta === 0;
       const meu = estado.meus[p.id];
       const detalhe = p.cotas > 1
-        ? p.cotas + ' cotas de ' + formatar(valorCota(p))
+        ? p.cotas + ' partes de ' + formatar(valorCota(p))
         : 'Presente inteiro';
       return '<article class="item' + (completo ? ' completo' : '') + '" style="--c:' + corComodo(p.comodo) + '">'
         + '<p class="item-comodo">' + esc(nomeComodo(p.comodo)) + '</p>'
@@ -225,10 +225,10 @@
         + '<p class="item-comodo">' + (livre ? 'Contribuição livre' : esc(nomeComodo(item.comodo))) + '</p>'
         + '<h2 id="modal-titulo">' + (livre ? 'Valor escolhido por você' : esc(item.nome)) + '</h2>'
         + (!livre && item.cotas > 1
-          ? '<div class="passo"><div><p>Quantas cotas?</p><p class="dica">' + formatar(cota) + ' cada · faltam ' + maximo + '</p></div>'
-            + '<div class="passo-ctrl"><button type="button" data-menos aria-label="Menos uma cota"' + (quantidade <= 1 ? ' disabled' : '') + '>−</button>'
+          ? '<div class="passo"><div><p>Quantas partes?</p><p class="dica">' + formatar(cota) + ' cada · faltam ' + maximo + '</p></div>'
+            + '<div class="passo-ctrl"><button type="button" data-menos aria-label="Menos uma parte"' + (quantidade <= 1 ? ' disabled' : '') + '>−</button>'
             + '<output aria-live="polite">' + quantidade + '</output>'
-            + '<button type="button" data-mais aria-label="Mais uma cota"' + (quantidade >= maximo ? ' disabled' : '') + '>+</button></div></div>'
+            + '<button type="button" data-mais aria-label="Mais uma parte"' + (quantidade >= maximo ? ' disabled' : '') + '>+</button></div></div>'
           : '')
         + '<p class="total">' + moeda.format(total) + '</p>'
         + '<div class="qr" aria-label="QR Code PIX de ' + moeda.format(total) + '">' + gerarQr(codigo) + '</div>'
@@ -280,9 +280,9 @@
     if (item) salvarMeu(item.id, quantidade);
     $('#modal-corpo').innerHTML =
       '<button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>'
-      + '<div class="obrigado"><p class="grande">¡Muchas gracias!</p>'
-      + '<h2 id="modal-titulo">Lendá… espera… rio!</h2>'
-      + '<p class="dica">A casa ficou um pouquinho mais completa. Assim que o PIX chegar, a gente marca na lista e o móvel aparece na planta. Te esperamos no café!</p></div>'
+      + '<div class="obrigado"><p class="grande">Muito obrigado!</p>'
+      + '<h2 id="modal-titulo">A casa ficou um pouquinho mais completa</h2>'
+      + '<p class="dica">Assim que o PIX chegar, a gente marca na lista e o presente aparece na planta. Te esperamos no café!</p></div>'
       + '<button type="button" class="botao" data-fechar>Voltar pra lista</button>';
     soltarConfete();
     estado.planta.comemorar();
@@ -405,8 +405,7 @@
     estado.dados = dados;
     $('#casal').textContent = dados.casal.nomes;
     estado.planta = Planta.criar($('#planta'), {
-      aoSelecionar: function (id) { filtrar(id, true, true); },
-      aoGuardaChuva: soltarConfete
+      aoSelecionar: function (id) { filtrar(id, true, true); }
     });
     renderJaGanhamos();
     filtrar(TODOS, false, false);

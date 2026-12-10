@@ -4,7 +4,7 @@ Lista de presentes interativa do chá de casa nova da Maísa e do Márcio.
 Quem visita toca num cômodo da planta, escolhe um presente (inteiro ou em cotas) e paga com um QR Code PIX que já vem com o valor certo.
 Conforme os presentes chegam, o piso de cada cômodo vai sendo pintado e os móveis aparecem na planta, enquanto os mascotes MMJ passeiam pela casa.
 
-Easter eggs: toque nos mascotes (chapéus azuis 🇲🇽) e no guarda-chuva amarelo esquecido no corredor.
+Easter egg: toque nos mascotes.
 
 HTML, CSS e JS puros, sem build. Roda direto no GitHub Pages.
 
