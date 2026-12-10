@@ -122,6 +122,11 @@ Cada cômodo em `comodos` tem uma `cor` (hex) usada nos chips e cards.
 
 `jaGanhamos` é a lista de presentes que já chegaram por fora (panelas, cortinas).
 
+## Antes de cada commit
+
+Rode `python ferramentas/versionar.py`. Ele atualiza o `?v=...` dos CSS/JS nos HTML com um hash do conteúdo,
+para ninguém ficar preso numa versão antiga guardada pelo navegador (o GitHub Pages manda guardar por até 10 minutos).
+
 ## Rodando localmente
 
 O `fetch` do JSON não funciona abrindo o arquivo direto (`file://`). Suba um servidor:
