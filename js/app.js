@@ -41,6 +41,9 @@
   const COR_PADRAO = '#5b6683';
   const PADRAO_COR = /^#[0-9a-f]{3,8}$/i;
   const TEMPO_FEEDBACK_COPIA_MS = 1800;
+  const VALORES_SUGERIDOS = [30, 50, 100, 200];
+  const VALOR_MINIMO_LIVRE = 1;
+  const MENSAGEM_AJUDA_PIX = 'Oi! Estou tentando dar um presente pela lista da casa nova e queria uma ajuda com o PIX.';
 
   const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
   const moedaCurta = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
@@ -108,8 +111,7 @@
   }
 
   function descreverReserva(r) {
-    const partes = r.partes > 1 ? r.partes + ' partes' : (r.itemId ? '1 parte' : moeda.format(r.valor || 0));
-    return partes + (r.forma === FORMA_NO_DIA ? ' · entrega no dia' : ' · PIX aguardando confirmação');
+    return moeda.format(r.valor || 0) + (r.forma === FORMA_NO_DIA ? ' · vai levar no dia' : ' · aguardando o PIX chegar');
   }
 
   /** Centavos que identificam o presente no extrato do PIX (código 1 = R$ 0,01). */
@@ -248,8 +250,11 @@
       const completo = falta === 0;
       const minhas = minhasDoItem(p.id);
       const detalhe = p.cotas > 1
-        ? p.cotas + ' partes de ' + formatar(valorCota(p))
+        ? 'Dá pra ajudar com ' + formatar(valorCota(p))
         : 'Presente inteiro';
+      const faltaTexto = p.cotas > 1 && !completo && falta < p.cotas
+        ? '<p class="falta">Falta ' + formatar(Math.round(valorCota(p) * falta * CENTAVOS_POR_REAL) / CENTAVOS_POR_REAL) + ' para completar</p>'
+        : '';
       return '<article class="item' + (completo ? ' completo' : '') + '" style="--c:' + corComodo(p.comodo) + '">'
         + '<p class="item-comodo">' + esc(nomeComodo(p.comodo)) + '</p>'
         + '<h3>' + esc(p.nome) + '</h3>'
@@ -260,10 +265,11 @@
         + minhas.map(function (r) {
           return estado.situacao[r.id] === STATUS_CONFIRMADO
             ? '<p class="selo">Seu presente foi confirmado. Obrigado!</p>'
-            : '<div class="minha"><p>Você reservou ' + esc(descreverReserva(r)) + '</p>'
+            : '<div class="minha"><p>Você escolheu ' + esc(descreverReserva(r)) + '</p>'
               + '<button type="button" class="link-botao" data-cancelar="' + esc(r.id) + '">Mudei de ideia</button></div>';
         }).join('')
         + (p.cotas > 1 ? renderCotas(p) : '')
+        + faltaTexto
         + '<div class="item-rodape">'
         + '<p class="preco">' + formatar(p.valor) + '<small>' + esc(detalhe) + '</small></p>'
         + (completo
@@ -391,6 +397,14 @@
     + '<li>Cole o código, confira o valor e confirme.</li>'
     + '<li>Volte aqui e toque em <strong>Fiz o PIX</strong>.</li></ol>';
 
+  const ESQUECEU = '<p class="dica">Esqueceu de avisar? Tudo bem: o PIX é reconhecido sozinho pelo valor.</p>';
+
+  /** Link de ajuda no WhatsApp dentro do modal (só quando há número no banco). */
+  function ajudaModal() {
+    const url = Ajuda.link(estado.config && estado.config.whatsapp, MENSAGEM_AJUDA_PIX);
+    return url ? '<a class="link-ajuda centro" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Precisa de ajuda? Fale com o Márcio no WhatsApp</a>' : '';
+  }
+
   const PASSOS_COMPUTADOR =
     '<ol class="passos-pix">'
     + '<li>Abra o aplicativo do banco no celular.</li>'
@@ -429,21 +443,21 @@
 
       $('#modal-corpo').innerHTML =
         '<button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>'
-        + '<p class="item-comodo">' + (livre ? 'Contribuição livre' : esc(nomeComodo(item.comodo))) + '</p>'
+        + '<p class="item-comodo">' + (livre ? 'PIX de qualquer valor' : esc(nomeComodo(item.comodo))) + '</p>'
         + '<h2 id="modal-titulo">' + (livre ? 'Valor escolhido por você' : esc(item.nome)) + '</h2>'
         + (!livre && item.cotas > 1
-          ? '<div class="passo"><div><p>Quantas partes?</p><p class="dica">' + formatar(cota) + ' cada · ' + (maximo === 1 ? 'falta 1' : 'faltam ' + maximo) + '</p></div>'
-            + '<div class="passo-ctrl"><button type="button" data-menos aria-label="Menos uma parte"' + (quantidade <= 1 ? ' disabled' : '') + '>−</button>'
-            + '<output aria-live="polite">' + quantidade + '</output>'
-            + '<button type="button" data-mais aria-label="Mais uma parte"' + (quantidade >= maximo ? ' disabled' : '') + '>+</button></div></div>'
+          ? '<div class="passo"><div><p>Com quanto quer ajudar?</p><p class="dica">De ' + formatar(cota) + ' em ' + formatar(cota) + ' · falta ' + formatar(Math.round(cota * maximo * CENTAVOS_POR_REAL) / CENTAVOS_POR_REAL) + '</p></div>'
+            + '<div class="passo-ctrl"><button type="button" data-menos aria-label="Diminuir ' + esc(formatar(cota)) + '"' + (quantidade <= 1 ? ' disabled' : '') + '>−</button>'
+            + '<output aria-live="polite">' + formatar(Math.round(cota * quantidade * CENTAVOS_POR_REAL) / CENTAVOS_POR_REAL) + '</output>'
+            + '<button type="button" data-mais aria-label="Aumentar ' + esc(formatar(cota)) + '"' + (quantidade >= maximo ? ' disabled' : '') + '>+</button></div></div>'
           : '')
         + '<p class="total">' + moeda.format(total) + '</p>'
         + (centavos ? '<p class="dica">Os centavos no final ajudam a gente a saber qual foi o presente.</p>' : '')
         + (celular
-          ? copiarBotao + PASSOS_CELULAR
+          ? copiarBotao + PASSOS_CELULAR + ESQUECEU + GuiaPix.html()
             + '<details class="detalhe"><summary>Vai pagar por outro celular? Mostrar QR Code</summary>' + qr + '</details>'
             + codigoVisivel
-          : '<div class="pix-computador">' + qr + PASSOS_COMPUTADOR + '</div>'
+          : '<div class="pix-computador">' + qr + PASSOS_COMPUTADOR + '</div>' + ESQUECEU
             + '<button type="button" class="botao fantasma" data-copiar>Copiar código do PIX</button>' + codigoVisivel)
         + '<p class="voltou" id="voltou" hidden>Voltou do banco? Se o PIX deu certo, é só tocar em <strong>Fiz o PIX</strong> aqui embaixo.</p>'
         + '<label class="campo-nome">Seu nome <span>(opcional, pra gente saber a quem agradecer)</span>'
@@ -452,8 +466,9 @@
         + '<button type="button" class="botao" data-feito>Fiz o PIX</button></div>'
         + (!livre
           ? '<div class="no-dia"><p>Prefere entregar no dia do almoço, em dinheiro ou o próprio presente?</p>'
-            + '<button type="button" class="botao fantasma" data-no-dia>Vou entregar no dia (' + moeda.format(totalNoDia) + ')</button></div>'
-          : '');
+            + '<button type="button" class="botao fantasma" data-no-dia>Vou levar no dia (' + moeda.format(totalNoDia) + ')</button></div>'
+          : '')
+        + ajudaModal();
 
       const menos = $('#modal-corpo [data-menos]');
       const mais = $('#modal-corpo [data-mais]');
@@ -557,16 +572,25 @@
   function concluir(item, quantidade, aviso, forma, idReserva) {
     // Se o PIX já tinha sido lido do e-mail, o aviso foi ligado a ele e já está confirmado.
     const jaConfirmado = typeof idReserva === 'string' && estado.situacao[idReserva] === STATUS_CONFIRMADO;
-    const texto = aviso || (forma === FORMA_NO_DIA
-      ? 'Reservamos pra você, e o presente já aparece na planta. É só entregar pra gente no dia do almoço. Até lá!'
+    const noDia = forma === FORMA_NO_DIA;
+    const titulo = aviso ? 'Muito obrigado!' : 'Pronto!';
+    const subtitulo = aviso
+      ? 'A casa ficou um pouquinho mais completa'
+      : noDia ? 'Anotamos que você vai levar no dia' : 'Seu presente foi registrado';
+    const texto = aviso || (noDia
+      ? 'Você não precisa fazer mais nada. É só levar no almoço. Muito obrigado pelo carinho!'
       : jaConfirmado
-        ? 'Seu PIX já chegou por aqui e o presente está confirmado na planta. Te esperamos no almoço!'
-        : 'Seu presente já aparece na planta. Assim que o PIX cair, ele é confirmado sozinho. Se o PIX não chegar em 24 horas, a reserva é liberada. Te esperamos no almoço!');
+        ? 'Seu PIX já chegou por aqui e o presente está confirmado. Muito obrigado pelo carinho!'
+        : 'Você não precisa fazer mais nada. Muito obrigado pelo carinho!');
+    const detalhes = !aviso && !noDia && !jaConfirmado
+      ? '<details class="detalhe"><summary>Como a gente confirma o PIX?</summary><p class="dica detalhe-texto">Quando o PIX chega na nossa conta, o presente é confirmado sozinho na lista. Se em 24 horas o PIX não chegar, a reserva é liberada para outra pessoa.</p></details>'
+      : '';
     $('#modal-corpo').innerHTML =
       '<button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>'
-      + '<div class="obrigado"><p class="grande">Muito obrigado!</p>'
-      + '<h2 id="modal-titulo">A casa ficou um pouquinho mais completa</h2>'
-      + '<p class="dica">' + esc(texto) + '</p></div>'
+      + '<div class="obrigado"><p class="grande">' + titulo + '</p>'
+      + '<h2 id="modal-titulo">' + esc(subtitulo) + '</h2>'
+      + '<p class="texto-calmo">' + esc(texto) + '</p></div>'
+      + detalhes
       + '<button type="button" class="botao" data-fechar>Voltar pra lista</button>'
       + (typeof idReserva === 'string' && idReserva && !jaConfirmado
         ? '<button type="button" class="link-botao centro" data-cancelar="' + esc(idReserva) + '">Mudou de ideia? Cancelar</button>'
@@ -592,6 +616,62 @@
       + '<p class="dica">' + esc(texto) + '</p>'
       + '<button type="button" class="botao" data-fechar>Voltar pra lista</button>';
     abrirModal();
+  }
+
+  /** Caminho "Mandar um PIX de qualquer valor": botões de valor prontos e um campo para outro valor. */
+  function escolherValor() {
+    esconderLembrete();
+    $('#modal-corpo').innerHTML =
+      '<button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>'
+      + '<p class="item-comodo">PIX de qualquer valor</p>'
+      + '<h2 id="modal-titulo">Quanto você quer mandar?</h2>'
+      + '<p class="dica">Toque num valor ou escreva outro. A gente usa no que ainda faltar na casa.</p>'
+      + '<div class="valores">' + VALORES_SUGERIDOS.map(function (v) {
+        return '<button type="button" class="botao fantasma valor-pronto" data-valor="' + v + '">' + formatar(v) + '</button>';
+      }).join('') + '</div>'
+      + '<form class="livre-form" id="form-valor" novalidate><label for="valor-modal">Outro valor</label>'
+      + '<div class="livre-linha"><span class="moeda">R$</span><input id="valor-modal" type="number" inputmode="decimal" min="' + VALOR_MINIMO_LIVRE + '" step="1" placeholder="Ex.: 80">'
+      + '<button type="submit" class="botao">Continuar</button></div>'
+      + '<p class="erro" id="erro-valor" role="alert"></p></form>'
+      + ajudaModal();
+    abrirModal();
+    $('#modal-corpo').querySelectorAll('[data-valor]').forEach(function (b) {
+      b.addEventListener('click', function () { presentear(null, Number(b.dataset.valor)); });
+    });
+    $('#form-valor').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const valor = lerValorDigitado($('#valor-modal').value);
+      if (!(valor >= VALOR_MINIMO_LIVRE)) {
+        $('#erro-valor').textContent = 'Digite um valor a partir de R$ ' + VALOR_MINIMO_LIVRE + '.';
+        return;
+      }
+      presentear(null, valor);
+    });
+  }
+
+  /** Caminho "Levar o presente no dia": explica que não precisa de PIX. */
+  function explicarNoDia() {
+    esconderLembrete();
+    $('#modal-corpo').innerHTML =
+      '<button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>'
+      + '<h2 id="modal-titulo">Que ótimo! Pode levar no dia</h2>'
+      + '<p>Se for um presente da lista, escolha ele e toque em <strong>Vou levar no dia</strong>. Assim ninguém dá o mesmo.</p>'
+      + '<p>Se for outra coisa ou dinheiro, não precisa avisar nada: é só levar no almoço.</p>'
+      + '<div class="acoes"><button type="button" class="botao fantasma" data-fechar>Fechar</button>'
+      + '<button type="button" class="botao" data-ver-lista>Ver a lista</button></div>'
+      + ajudaModal();
+    abrirModal();
+    $('#modal-corpo [data-ver-lista]').addEventListener('click', irParaLista);
+  }
+
+  function irParaLista() {
+    fecharModal();
+    $('#lista').scrollIntoView({ block: 'start' });
+  }
+
+  /** Converte o texto digitado ("80", "80,50") em reais inteiros. */
+  function lerValorDigitado(texto) {
+    return Math.round(parseFloat(String(texto).replace(',', '.')));
   }
 
   /** Pede confirmação e cancela a reserva deste navegador. */
@@ -763,11 +843,19 @@
     });
     $('#lembrete-fechar').addEventListener('click', limparPendente);
 
+    $('#caminhos').addEventListener('click', function (e) {
+      const b = e.target.closest('[data-caminho]');
+      if (!b) return;
+      if (b.dataset.caminho === 'lista') { $('#lista').scrollIntoView({ block: 'start' }); return; }
+      if (listaEncerrada()) { mensagemModal('A lista foi encerrada', 'Muito obrigado pelo carinho! Se quiser, ainda pode levar um presente no dia.'); return; }
+      if (b.dataset.caminho === 'valor') escolherValor(); else explicarNoDia();
+    });
+
     $('#form-livre').addEventListener('submit', function (e) {
       e.preventDefault();
-      const valor = Math.round(parseFloat(String($('#valor-livre').value).replace(',', '.')));
-      if (!(valor >= 1)) {
-        $('#erro-livre').textContent = 'Digite um valor a partir de R$ 1.';
+      const valor = lerValorDigitado($('#valor-livre').value);
+      if (!(valor >= VALOR_MINIMO_LIVRE)) {
+        $('#erro-livre').textContent = 'Digite um valor a partir de R$ ' + VALOR_MINIMO_LIVRE + '.';
         return;
       }
       $('#erro-livre').textContent = '';
@@ -810,6 +898,7 @@
   function carregarConfig() {
     return Api.configuracao().then(function (linhas) {
       if (Array.isArray(linhas) && linhas[0]) estado.config = linhas[0];
+      Ajuda.ligar(estado.config && estado.config.whatsapp);
       renderEvento();
       if (estado.dados) renderGrade();
     }, function () { /* sem banco: sem data e lista aberta */ });

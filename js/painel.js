@@ -16,6 +16,9 @@
   const FORMA_NO_DIA = 'no_dia';
   const HORAS_EXPIRACAO = 24;
   const MS_POR_HORA = 3600000;
+  const DDI_BRASIL = '55';
+  const TAMANHO_MAXIMO_SEM_DDI = 11;
+  const PADRAO_WHATSAPP = /^[0-9]{12,13}$/;
 
   const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
   const dataHora = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -449,16 +452,32 @@
     $('#evento-data').value = data.data_evento || '';
     $('#evento-horario').value = data.horario || '';
     $('#evento-encerrada').checked = !!data.lista_encerrada;
+    $('#evento-whatsapp').value = data.whatsapp ? String(data.whatsapp).slice(DDI_BRASIL.length) : '';
+  }
+
+  /**
+   * Normaliza o WhatsApp digitado: só dígitos e com o DDI do Brasil na frente.
+   * @param {string} texto Ex.: "(85) 99999-9999".
+   * @returns {string|null} Número normalizado, null se vazio, ou "" se inválido.
+   */
+  function normalizarWhatsapp(texto) {
+    const digitos = String(texto || '').replace(/[^0-9]/g, '');
+    if (!digitos) return null;
+    const numero = digitos.length <= TAMANHO_MAXIMO_SEM_DDI ? DDI_BRASIL + digitos : digitos;
+    return PADRAO_WHATSAPP.test(numero) ? numero : '';
   }
 
   $('#form-evento').addEventListener('submit', async function (e) {
     e.preventDefault();
     const encerrar = $('#evento-encerrada').checked;
+    const whatsapp = normalizarWhatsapp($('#evento-whatsapp').value);
+    if (whatsapp === '') { mensagem('#msg-evento', 'Confira o WhatsApp: DDD e número, só com dígitos.', true); return; }
     if (encerrar && !window.confirm('Encerrar a lista? Ninguém mais consegue reservar (dá para reabrir depois).')) return;
     const { error } = await sb.from('configuracao_site').update({
       data_evento: $('#evento-data').value || null,
       horario: $('#evento-horario').value ? $('#evento-horario').value.slice(0, 5) : null,
-      lista_encerrada: encerrar
+      lista_encerrada: encerrar,
+      whatsapp: whatsapp
     }).eq('id', 1);
     if (error) { mensagem('#msg-evento', 'Não deu para salvar: ' + error.message, true); return; }
     mensagem('#msg-evento', 'Salvo! O site já mostra a nova informação.');

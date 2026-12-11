@@ -87,6 +87,7 @@ com um botão para confirmar. PIX sem aviso pelo site é lançado em **Lançar u
 | `supabase/10_aviso_depois_do_pix.sql` | "Fiz o PIX" tocado depois que o PIX já foi lido é ligado a ele (coluna `avisado_em`) |
 | `supabase/11_expirar_reservas.sql` | Reservas de PIX sem pagamento expiram em 24 h (pg_cron a cada 15 min); PIX tardio reaproveita a reserva expirada |
 | `supabase/12_melhorias.sql` | Data/horário e "encerrar lista" editáveis no painel, sinal de vida do script, detalhes do PIX para o aviso por e-mail, limite de 10 reservas aguardando por conexão, mural de fotos (tabela + Storage) |
+| `supabase/13_whatsapp_ajuda.sql` | Número do botão "Precisa de ajuda?" (WhatsApp), guardado só no banco e editável no painel em "Almoço e lista" |
 
 Para montar o banco do zero, rode os scripts em ordem: 01 → 02 → … → 12.
 
