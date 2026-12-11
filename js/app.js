@@ -189,12 +189,8 @@
   function renderProgresso() {
     const progresso = calcularProgresso();
     const pct = Math.round(progresso.geral);
-    const completos = estado.dados.presentes.filter(function (p) { return restantes(p) === 0; }).length;
     $('#pct-geral').textContent = pct + '%';
     $('#barra-geral').style.width = progresso.geral + '%';
-    $('#legenda-geral').textContent = completos === 0
-      ? 'Nenhum presente completo ainda. Quem vai ser o primeiro?'
-      : completos + ' de ' + estado.dados.presentes.length + ' presentes completos. Obrigado!';
     $('#aviso-completa').hidden = !(progresso.geral >= PERCENTUAL_COMPLETO) || listaEncerrada();
     const nomes = {};
     estado.dados.comodos.forEach(function (c) { nomes[c.id] = c.nome; });
@@ -219,17 +215,13 @@
     }).join('');
   }
 
-  function renderCotas(item) {
-    const confirmadas = Math.min(item.cotas, item.cotasPresenteadas);
-    const total = ocupadas(item);
-    let html = '';
-    for (let i = 0; i < item.cotas; i++) {
-      const classe = i < confirmadas ? ' dada' : (i < total ? ' reservada' : '');
-      html += '<span class="cota' + classe + '"></span>';
-    }
-    const rotulo = confirmadas + ' de ' + item.cotas + ' partes confirmadas'
-      + (total > confirmadas ? ', ' + (total - confirmadas) + ' aguardando o PIX' : '');
-    return '<div class="cotas" role="img" aria-label="' + rotulo + '">' + html + '</div>';
+  /** Linha "Falta R$ X" com barrinha, para presentes em partes já começados. */
+  function renderFalta(item) {
+    const falta = restantes(item);
+    if (item.cotas <= 1 || falta === 0 || falta === item.cotas) return '';
+    const pct = (ocupadas(item) / item.cotas) * PERCENTUAL_TOTAL;
+    const valorFalta = Math.round(valorCota(item) * falta * CENTAVOS_POR_REAL) / CENTAVOS_POR_REAL;
+    return '<div class="falta"><p>Falta ' + formatar(valorFalta) + '</p><div class="barrinha"><span style="width:' + pct.toFixed(1) + '%"></span></div></div>';
   }
 
   function renderGrade() {
@@ -249,12 +241,7 @@
       const falta = restantes(p);
       const completo = falta === 0;
       const minhas = minhasDoItem(p.id);
-      const detalhe = p.cotas > 1
-        ? 'Dá pra ajudar com ' + formatar(valorCota(p))
-        : 'Presente inteiro';
-      const faltaTexto = p.cotas > 1 && !completo && falta < p.cotas
-        ? '<p class="falta">Falta ' + formatar(Math.round(valorCota(p) * falta * CENTAVOS_POR_REAL) / CENTAVOS_POR_REAL) + ' para completar</p>'
-        : '';
+      const detalhe = p.cotas > 1 && !completo ? ' · dá pra ajudar com ' + formatar(valorCota(p)) : '';
       return '<article class="item' + (completo ? ' completo' : '') + '" style="--c:' + corComodo(p.comodo) + '">'
         + '<p class="item-comodo">' + esc(nomeComodo(p.comodo)) + '</p>'
         + '<h3>' + esc(p.nome) + '</h3>'
@@ -268,10 +255,9 @@
             : '<div class="minha"><p>Você escolheu ' + esc(descreverReserva(r)) + '</p>'
               + '<button type="button" class="link-botao" data-cancelar="' + esc(r.id) + '">Mudei de ideia</button></div>';
         }).join('')
-        + (p.cotas > 1 ? renderCotas(p) : '')
-        + faltaTexto
+        + renderFalta(p)
         + '<div class="item-rodape">'
-        + '<p class="preco">' + formatar(p.valor) + '<small>' + esc(detalhe) + '</small></p>'
+        + '<p class="preco">' + formatar(p.valor) + (detalhe ? '<small>' + esc(detalhe) + '</small>' : '') + '</p>'
         + (completo
           ? '<button type="button" class="botao" disabled>Já foi!</button>'
           : listaEncerrada()
@@ -279,15 +265,6 @@
             : '<button type="button" class="botao" data-presentear="' + esc(p.id) + '">Quero dar este</button>')
         + '</div></article>';
     }).join('');
-  }
-
-  function renderJaGanhamos() {
-    const itens = estado.dados.jaGanhamos || [];
-    $('#ja-ganhamos').innerHTML = itens.length
-      ? itens.map(function (g) {
-        return '<li><strong>' + esc(g.nome) + '</strong><span>' + esc(g.de || '') + '</span></li>';
-      }).join('')
-      : '<li>Ainda nada por aqui.</li>';
   }
 
   function filtrar(id, rolar, mover) {
@@ -391,13 +368,9 @@
 
   const PASSOS_CELULAR =
     '<ol class="passos-pix">'
-    + '<li>Toque no botão <strong>Copiar código do PIX</strong>.</li>'
-    + '<li>Abra o aplicativo do seu banco.</li>'
-    + '<li>Entre em <strong>Pix</strong> e escolha <strong>Pix Copia e Cola</strong>.</li>'
-    + '<li>Cole o código, confira o valor e confirme.</li>'
-    + '<li>Volte aqui e toque em <strong>Fiz o PIX</strong>.</li></ol>';
-
-  const ESQUECEU = '<p class="dica">Esqueceu de avisar? Tudo bem: o PIX é reconhecido sozinho pelo valor.</p>';
+    + '<li>Toque em <strong>Copiar código do PIX</strong>.</li>'
+    + '<li>No app do seu banco, entre em <strong>Pix</strong>, depois <strong>Pix Copia e Cola</strong>, e cole.</li>'
+    + '<li>Confirme e volte aqui para tocar em <strong>Fiz o PIX</strong>. Se esquecer, tudo bem.</li></ol>';
 
   /** Link de ajuda no WhatsApp dentro do modal (só quando há número no banco). */
   function ajudaModal() {
@@ -407,10 +380,9 @@
 
   const PASSOS_COMPUTADOR =
     '<ol class="passos-pix">'
-    + '<li>Abra o aplicativo do banco no celular.</li>'
-    + '<li>Entre em <strong>Pix</strong> e escolha <strong>Pagar com QR Code</strong>.</li>'
-    + '<li>Aponte a câmera para o código ao lado, confira o valor e confirme.</li>'
-    + '<li>Volte aqui e toque em <strong>Fiz o PIX</strong>.</li></ol>';
+    + '<li>No app do banco, entre em <strong>Pix</strong> e escolha <strong>Pagar com QR Code</strong>.</li>'
+    + '<li>Aponte a câmera para o código ao lado e confirme.</li>'
+    + '<li>Volte aqui e toque em <strong>Fiz o PIX</strong>. Se esquecer, tudo bem.</li></ol>';
 
   /** Abre o modal para um item (com partes) ou para contribuição livre. */
   function presentear(item, valorLivre, quantidadeInicial) {
@@ -441,33 +413,35 @@
       const copiarBotao = '<button type="button" class="botao grande" data-copiar>Copiar código do PIX</button>';
       const codigoVisivel = '<details class="detalhe" id="detalhe-codigo"><summary>Ver o código</summary><code id="codigo-pix">' + esc(codigo) + '</code></details>';
 
+      const blocoNoDia = !livre
+        ? '<div class="no-dia"><p>Prefere entregar no dia do almoço, em dinheiro ou o próprio presente?</p>'
+          + '<button type="button" class="botao fantasma" data-no-dia>Vou levar no dia (' + moeda.format(totalNoDia) + ')</button></div>'
+        : '';
+      const maisOpcoes = '<details class="detalhe mais-opcoes" id="mais-opcoes"><summary>Mais opções</summary><div class="mais-corpo">'
+        + (celular
+          ? GuiaPix.html() + '<details class="detalhe"><summary>Vai pagar por outro celular? Mostrar QR Code</summary>' + qr + '</details>'
+          : '<button type="button" class="botao fantasma" data-copiar>Copiar código do PIX</button>')
+        + codigoVisivel + blocoNoDia + '</div></details>';
+
       $('#modal-corpo').innerHTML =
         '<button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>'
-        + '<p class="item-comodo">' + (livre ? 'PIX de qualquer valor' : esc(nomeComodo(item.comodo))) + '</p>'
-        + '<h2 id="modal-titulo">' + (livre ? 'Valor escolhido por você' : esc(item.nome)) + '</h2>'
+        + '<h2 id="modal-titulo">' + (livre ? 'PIX de qualquer valor' : esc(item.nome)) + '</h2>'
         + (!livre && item.cotas > 1
-          ? '<div class="passo"><div><p>Com quanto quer ajudar?</p><p class="dica">De ' + formatar(cota) + ' em ' + formatar(cota) + ' · falta ' + formatar(Math.round(cota * maximo * CENTAVOS_POR_REAL) / CENTAVOS_POR_REAL) + '</p></div>'
+          ? '<div class="passo"><div><p>Com quanto quer ajudar?</p><p class="dica">Falta ' + formatar(Math.round(cota * maximo * CENTAVOS_POR_REAL) / CENTAVOS_POR_REAL) + '</p></div>'
             + '<div class="passo-ctrl"><button type="button" data-menos aria-label="Diminuir ' + esc(formatar(cota)) + '"' + (quantidade <= 1 ? ' disabled' : '') + '>−</button>'
             + '<output aria-live="polite">' + formatar(Math.round(cota * quantidade * CENTAVOS_POR_REAL) / CENTAVOS_POR_REAL) + '</output>'
             + '<button type="button" data-mais aria-label="Aumentar ' + esc(formatar(cota)) + '"' + (quantidade >= maximo ? ' disabled' : '') + '>+</button></div></div>'
           : '')
         + '<p class="total">' + moeda.format(total) + '</p>'
-        + (centavos ? '<p class="dica">Os centavos no final ajudam a gente a saber qual foi o presente.</p>' : '')
+        + (centavos ? '<p class="miudo">Os centavos ajudam a gente a saber qual foi o presente.</p>' : '')
         + (celular
-          ? copiarBotao + PASSOS_CELULAR + ESQUECEU + GuiaPix.html()
-            + '<details class="detalhe"><summary>Vai pagar por outro celular? Mostrar QR Code</summary>' + qr + '</details>'
-            + codigoVisivel
-          : '<div class="pix-computador">' + qr + PASSOS_COMPUTADOR + '</div>' + ESQUECEU
-            + '<button type="button" class="botao fantasma" data-copiar>Copiar código do PIX</button>' + codigoVisivel)
+          ? copiarBotao + PASSOS_CELULAR
+          : '<div class="pix-computador">' + qr + PASSOS_COMPUTADOR + '</div>')
         + '<p class="voltou" id="voltou" hidden>Voltou do banco? Se o PIX deu certo, é só tocar em <strong>Fiz o PIX</strong> aqui embaixo.</p>'
-        + '<label class="campo-nome">Seu nome <span>(opcional, pra gente saber a quem agradecer)</span>'
+        + '<label class="campo-nome"><span>Seu nome <small>(pra gente agradecer)</small></span>'
         + '<input id="nome-pix" type="text" maxlength="' + TAMANHO_MAXIMO_NOME + '" autocomplete="name" value="' + esc(nome) + '"></label>'
-        + '<div class="acoes"><button type="button" class="botao fantasma" data-fechar>Agora não</button>'
-        + '<button type="button" class="botao" data-feito>Fiz o PIX</button></div>'
-        + (!livre
-          ? '<div class="no-dia"><p>Prefere entregar no dia do almoço, em dinheiro ou o próprio presente?</p>'
-            + '<button type="button" class="botao fantasma" data-no-dia>Vou levar no dia (' + moeda.format(totalNoDia) + ')</button></div>'
-          : '')
+        + '<button type="button" class="botao grande feito" data-feito>Fiz o PIX</button>'
+        + maisOpcoes
         + ajudaModal();
 
       const menos = $('#modal-corpo [data-menos]');
@@ -498,9 +472,12 @@
   function copiar(texto, botao) {
     const sucesso = 'Código copiado! Agora abra o app do banco';
     function avisar(ok) {
-      botao.textContent = ok ? sucesso : 'Não deu para copiar. Toque em "Ver o código" e copie à mão';
+      botao.textContent = ok ? sucesso : 'Não deu para copiar. Copie o código em "Mais opções"';
       botao.classList.toggle('copiado', ok);
-      if (!ok) $('#detalhe-codigo').open = true;
+      if (!ok) {
+        $('#mais-opcoes').open = true;
+        $('#detalhe-codigo').open = true;
+      }
     }
     function alternativo() {
       const area = document.createElement('textarea');
@@ -655,7 +632,7 @@
     $('#modal-corpo').innerHTML =
       '<button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>'
       + '<h2 id="modal-titulo">Que ótimo! Pode levar no dia</h2>'
-      + '<p>Se for um presente da lista, escolha ele e toque em <strong>Vou levar no dia</strong>. Assim ninguém dá o mesmo.</p>'
+      + '<p>Se for um presente da lista, escolha ele e, em <strong>Mais opções</strong>, toque em <strong>Vou levar no dia</strong>. Assim ninguém dá o mesmo.</p>'
       + '<p>Se for outra coisa ou dinheiro, não precisa avisar nada: é só levar no almoço.</p>'
       + '<div class="acoes"><button type="button" class="botao fantasma" data-fechar>Fechar</button>'
       + '<button type="button" class="botao" data-ver-lista>Ver a lista</button></div>'
@@ -851,16 +828,6 @@
       if (b.dataset.caminho === 'valor') escolherValor(); else explicarNoDia();
     });
 
-    $('#form-livre').addEventListener('submit', function (e) {
-      e.preventDefault();
-      const valor = lerValorDigitado($('#valor-livre').value);
-      if (!(valor >= VALOR_MINIMO_LIVRE)) {
-        $('#erro-livre').textContent = 'Digite um valor a partir de R$ ' + VALOR_MINIMO_LIVRE + '.';
-        return;
-      }
-      $('#erro-livre').textContent = '';
-      presentear(null, valor);
-    });
   }
 
   /* ---------- Data do almoço, agenda, lista encerrada e mural ---------- */
@@ -876,7 +843,7 @@
     $('#agenda').hidden = !temData;
     if (temData) {
       $('#data-evento').textContent = Evento.descrever(c.data_evento, c.horario);
-      $('#agenda-google').href = Evento.linkGoogle({ data: c.data_evento, horario: c.horario, titulo: TITULO_EVENTO, detalhes: detalhesAgenda() });
+      $('#agenda-salvar').href = Evento.linkGoogle({ data: c.data_evento, horario: c.horario, titulo: TITULO_EVENTO, detalhes: detalhesAgenda() });
     }
     const encerrada = listaEncerrada();
     $('#aviso-encerrada').hidden = !encerrada;
@@ -893,6 +860,12 @@
     document.body.appendChild(link);
     link.click();
     setTimeout(function () { URL.revokeObjectURL(link.href); link.remove(); }, 1000);
+  }
+
+  /** iPhone, iPad (inclusive o iPad que se apresenta como Mac) ou iPod. */
+  function ehAparelhoApple() {
+    const ua = navigator.userAgent || '';
+    return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   }
 
   function carregarConfig() {
@@ -918,7 +891,6 @@
       aoSelecionar: function (id) { filtrar(id, true, true); }
     });
     estado.dados.presentes.forEach(function (p) { p.reservadas = 0; });
-    renderJaGanhamos();
     filtrar(TODOS, false, false);
     setTimeout(function () { estado.planta.falar('Bem-vindos!'); }, 900);
     // Pequeno atraso para a planta "encher" com animação depois de desenhada.
@@ -949,7 +921,12 @@
   }
 
   ligarEventos();
-  $('#agenda-ics').addEventListener('click', baixarIcs);
+  $('#agenda-salvar').addEventListener('click', function (e) {
+    // No iPhone/iPad o arquivo .ics abre direto na agenda; nos outros, vai o link do Google.
+    if (!ehAparelhoApple()) return;
+    e.preventDefault();
+    baixarIcs();
+  });
   carregarConfig();
   // O JSON traz cômodos, PIX e "já ganhamos" (e a lista de plano B); o catálogo vem do banco.
   fetch(CAMINHO_DADOS, { cache: 'no-store' })
@@ -963,6 +940,5 @@
     .then(iniciar)
     .catch(function () {
       $('#grade').innerHTML = '<p class="vazio">Não conseguimos carregar a lista agora. Atualize a página em instantes.</p>';
-      $('#legenda-geral').textContent = 'Lista indisponível no momento.';
     });
 })();
