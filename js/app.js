@@ -215,6 +215,24 @@
     }).join('');
   }
 
+  /**
+   * Quadradinhos da janela do PIX: partes já dadas, aguardando, as que a pessoa está escolhendo e as livres.
+   * @param {object} item Presente em partes.
+   * @param {number} escolhidas Partes escolhidas agora no + e −.
+   * @returns {string} HTML dos quadradinhos.
+   */
+  function renderCotasModal(item, escolhidas) {
+    const dadas = Math.min(item.cotas, item.cotasPresenteadas);
+    const ocupadasAgora = ocupadas(item);
+    let html = '';
+    for (let i = 0; i < item.cotas; i++) {
+      const classe = i < dadas ? ' dada' : i < ocupadasAgora ? ' reservada' : i < ocupadasAgora + escolhidas ? ' escolhida' : '';
+      html += '<span class="cota' + classe + '"></span>';
+    }
+    const rotulo = escolhidas + (escolhidas === 1 ? ' parte escolhida' : ' partes escolhidas') + ' de ' + item.cotas;
+    return '<div class="cotas" role="img" aria-label="' + rotulo + '">' + html + '</div>';
+  }
+
   /** Linha "Falta R$ X" com barrinha, para presentes em partes já começados. */
   function renderFalta(item) {
     const falta = restantes(item);
@@ -427,10 +445,11 @@
         '<button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>'
         + '<h2 id="modal-titulo">' + (livre ? 'PIX de qualquer valor' : esc(item.nome)) + '</h2>'
         + (!livre && item.cotas > 1
-          ? '<div class="passo"><div><p>Com quanto quer ajudar?</p><p class="dica">Falta ' + formatar(Math.round(cota * maximo * CENTAVOS_POR_REAL) / CENTAVOS_POR_REAL) + '</p></div>'
+          ? '<div class="passo" style="--c:' + corComodo(item.comodo) + '"><div><p>Com quanto quer ajudar?</p><p class="dica">Falta ' + formatar(Math.round(cota * maximo * CENTAVOS_POR_REAL) / CENTAVOS_POR_REAL) + '</p></div>'
             + '<div class="passo-ctrl"><button type="button" data-menos aria-label="Diminuir ' + esc(formatar(cota)) + '"' + (quantidade <= 1 ? ' disabled' : '') + '>−</button>'
             + '<output aria-live="polite">' + formatar(Math.round(cota * quantidade * CENTAVOS_POR_REAL) / CENTAVOS_POR_REAL) + '</output>'
-            + '<button type="button" data-mais aria-label="Aumentar ' + esc(formatar(cota)) + '"' + (quantidade >= maximo ? ' disabled' : '') + '>+</button></div></div>'
+            + '<button type="button" data-mais aria-label="Aumentar ' + esc(formatar(cota)) + '"' + (quantidade >= maximo ? ' disabled' : '') + '>+</button></div>'
+            + renderCotasModal(item, quantidade) + '</div>'
           : '')
         + '<p class="total">' + moeda.format(total) + '</p>'
         + (centavos ? '<p class="miudo">Os centavos ajudam a gente a saber qual foi o presente.</p>' : '')

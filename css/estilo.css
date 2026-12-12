@@ -284,3 +284,9 @@ html.letra-grande body { zoom: 1.2; }
 .passo { flex-wrap: wrap; }
 .passo-ctrl { margin-left: auto; }
 .passo-ctrl output { min-width: 4.5ch; white-space: nowrap; }
+.passo .cotas { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+.cota { width: 22px; height: 22px; border-radius: 6px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--linha); }
+.cota.dada { background: var(--c); box-shadow: none; opacity: .45; }
+.cota.reservada { background: repeating-linear-gradient(45deg, var(--c) 0 3px, transparent 3px 6px); box-shadow: inset 0 0 0 1.5px var(--c); opacity: .45; }
+.cota.escolhida { background: var(--c); box-shadow: none; animation: acende .25s ease-out; }
+@keyframes acende { from { transform: scale(.6); } }
