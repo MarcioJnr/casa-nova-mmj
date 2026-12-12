@@ -26,7 +26,7 @@
   const FORMA_PIX = 'pix';
   const FORMA_NO_DIA = 'no_dia';
   const PERCENTUAL_TOTAL = 100;
-  const TODOS = 'todos';
+  const COMODO_INICIAL = 'sala';
   const ID_LIVRE = 'livre';
   const CORRECAO_QR = 'M';
   const TAMANHO_CELULA_QR = 4;
@@ -50,7 +50,7 @@
 
   const $ = function (seletor) { return document.querySelector(seletor); };
 
-  const estado = { config: null, dados: null, filtro: TODOS, planta: null, minhas: lerMinhas(), situacao: {}, online: false, pendente: null, modalAtual: null };
+  const estado = { config: null, dados: null, aberto: null, planta: null, minhas: lerMinhas(), situacao: {}, online: false, pendente: null, modalAtual: null };
 
   /** Escapa texto vindo do JSON antes de entrar em HTML. */
   function esc(texto) {
@@ -151,7 +151,6 @@
       const linhas = respostas[0];
       aplicarResumo(linhas);
       renderMinhasLivres();
-      renderChips();
       renderGrade();
       renderProgresso();
     }, function () { /* sem backend: segue com o JSON */ });
@@ -199,22 +198,6 @@
     estado.planta.atualizar(progresso.porComodo, nomes, itens);
   }
 
-  function renderChips() {
-    const contagem = {};
-    estado.dados.presentes.forEach(function (p) {
-      if (restantes(p) > 0) contagem[p.comodo] = (contagem[p.comodo] || 0) + 1;
-    });
-    const opcoes = [{ id: TODOS, nome: 'Todos' }].concat(estado.dados.comodos);
-    $('#chips').innerHTML = opcoes.map(function (c) {
-      const n = c.id === TODOS
-        ? estado.dados.presentes.filter(function (p) { return restantes(p) > 0; }).length
-        : (contagem[c.id] || 0);
-      const cor = c.id === TODOS ? 'var(--ink)' : corComodo(c.id);
-      return '<button type="button" class="chip" style="--c:' + cor + '" data-filtro="' + esc(c.id) + '" aria-pressed="' + (estado.filtro === c.id) + '">'
-        + esc(c.nome) + '<small>' + n + '</small></button>';
-    }).join('');
-  }
-
   /**
    * Quadradinhos da janela do PIX: partes já dadas, aguardando, as que a pessoa está escolhendo e as livres.
    * @param {object} item Presente em partes.
@@ -242,56 +225,105 @@
     return '<div class="falta"><p>Falta ' + formatar(valorFalta) + '</p><div class="barrinha"><span style="width:' + pct.toFixed(1) + '%"></span></div></div>';
   }
 
-  function renderGrade() {
-    const lista = estado.dados.presentes
-      .filter(function (p) { return estado.filtro === TODOS || p.comodo === estado.filtro; })
+  /** Cartão de um presente (dentro do cômodo aberto). */
+  function renderItem(p) {
+    const falta = restantes(p);
+    const completo = falta === 0;
+    const minhas = minhasDoItem(p.id);
+    const detalhe = p.cotas > 1 && !completo ? ' · dá pra ajudar com ' + formatar(valorCota(p)) : '';
+    return '<article class="item' + (completo ? ' completo' : '') + '" style="--c:' + corComodo(p.comodo) + '">'
+      + '<h3>' + esc(p.nome) + '</h3>'
+      + '<p class="item-desc">' + esc(p.descricao || '') + '</p>'
+      + (PADRAO_LINK.test(p.link || '')
+        ? '<a class="link-loja" href="' + esc(p.link) + '" target="_blank" rel="noopener noreferrer">Ver um modelo na loja</a>'
+        : '')
+      + minhas.map(function (r) {
+        return estado.situacao[r.id] === STATUS_CONFIRMADO
+          ? '<p class="selo">Seu presente foi confirmado. Obrigado!</p>'
+          : '<div class="minha"><p>Você escolheu ' + esc(descreverReserva(r)) + '</p>'
+            + '<button type="button" class="link-botao" data-cancelar="' + esc(r.id) + '">Mudei de ideia</button></div>';
+      }).join('')
+      + renderFalta(p)
+      + '<div class="item-rodape">'
+      + '<p class="preco">' + formatar(p.valor) + (detalhe ? '<small>' + esc(detalhe) + '</small>' : '') + '</p>'
+      + (completo
+        ? '<button type="button" class="botao" disabled>Já foi!</button>'
+        : listaEncerrada()
+          ? '<button type="button" class="botao" disabled>Lista encerrada</button>'
+          : '<button type="button" class="botao" data-presentear="' + esc(p.id) + '">Quero dar este</button>')
+      + '</div></article>';
+  }
+
+  /** Presentes do cômodo, com os que ainda faltam primeiro. */
+  function itensDoComodo(id) {
+    return estado.dados.presentes
+      .filter(function (p) { return p.comodo === id; })
       .slice()
       .sort(function (a, b) { return (restantes(a) === 0) - (restantes(b) === 0); });
+  }
 
-    $('#titulo-lista').textContent = estado.filtro === TODOS ? 'Todos os presentes' : nomeComodo(estado.filtro);
+  /** Quanto falta (em reais) para completar os presentes do cômodo. */
+  function faltaDoComodo(itens) {
+    const total = itens.reduce(function (soma, p) { return soma + valorCota(p) * restantes(p); }, 0);
+    return Math.round(total * CENTAVOS_POR_REAL) / CENTAVOS_POR_REAL;
+  }
 
-    if (!lista.length) {
+  /** Cômodos com presentes, os que ainda têm algo faltando primeiro e os completos no fim. */
+  function comodosDaLista() {
+    return estado.dados.comodos
+      .map(function (c) {
+        const itens = itensDoComodo(c.id);
+        return { id: c.id, nome: c.nome, itens: itens, falta: faltaDoComodo(itens) };
+      })
+      .filter(function (c) { return c.itens.length > 0; })
+      .sort(function (a, b) { return (a.falta === 0) - (b.falta === 0); });
+  }
+
+  /** Lista em sanfona: um cômodo aberto por vez, os outros só com o resumo. */
+  function renderGrade() {
+    const comodos = comodosDaLista();
+    if (!comodos.length) {
       $('#grade').innerHTML = '<p class="vazio">Nada por aqui ainda.</p>';
       return;
     }
-
-    $('#grade').innerHTML = lista.map(function (p) {
-      const falta = restantes(p);
-      const completo = falta === 0;
-      const minhas = minhasDoItem(p.id);
-      const detalhe = p.cotas > 1 && !completo ? ' · dá pra ajudar com ' + formatar(valorCota(p)) : '';
-      return '<article class="item' + (completo ? ' completo' : '') + '" style="--c:' + corComodo(p.comodo) + '">'
-        + '<p class="item-comodo">' + esc(nomeComodo(p.comodo)) + '</p>'
-        + '<h3>' + esc(p.nome) + '</h3>'
-        + '<p class="item-desc">' + esc(p.descricao || '') + '</p>'
-        + (PADRAO_LINK.test(p.link || '')
-          ? '<a class="link-loja" href="' + esc(p.link) + '" target="_blank" rel="noopener noreferrer">Ver um modelo na loja</a>'
-          : '')
-        + minhas.map(function (r) {
-          return estado.situacao[r.id] === STATUS_CONFIRMADO
-            ? '<p class="selo">Seu presente foi confirmado. Obrigado!</p>'
-            : '<div class="minha"><p>Você escolheu ' + esc(descreverReserva(r)) + '</p>'
-              + '<button type="button" class="link-botao" data-cancelar="' + esc(r.id) + '">Mudei de ideia</button></div>';
-        }).join('')
-        + renderFalta(p)
-        + '<div class="item-rodape">'
-        + '<p class="preco">' + formatar(p.valor) + (detalhe ? '<small>' + esc(detalhe) + '</small>' : '') + '</p>'
-        + (completo
-          ? '<button type="button" class="botao" disabled>Já foi!</button>'
-          : listaEncerrada()
-            ? '<button type="button" class="botao" disabled>Lista encerrada</button>'
-            : '<button type="button" class="botao" data-presentear="' + esc(p.id) + '">Quero dar este</button>')
-        + '</div></article>';
+    $('#grade').innerHTML = comodos.map(function (c) {
+      const aberto = estado.aberto === c.id;
+      const resumo = c.falta === 0
+        ? 'Completo ✓'
+        : c.itens.length + (c.itens.length === 1 ? ' presente' : ' presentes') + ' · falta ' + formatar(c.falta);
+      return '<section class="comodo-secao' + (aberto ? ' aberto' : '') + (c.falta === 0 ? ' completo' : '') + '" id="secao-' + esc(c.id) + '" style="--c:' + corComodo(c.id) + '">'
+        + '<h3 class="comodo-titulo"><button type="button" data-abrir="' + esc(c.id) + '" aria-expanded="' + aberto + '" aria-controls="itens-' + esc(c.id) + '">'
+        + '<span class="comodo-nome">' + esc(c.nome) + '<small>' + esc(resumo) + '</small></span>'
+        + '<span class="seta" aria-hidden="true">' + (aberto ? '▾' : '▸') + '</span></button></h3>'
+        + (aberto ? '<div class="grade-itens" id="itens-' + esc(c.id) + '">' + c.itens.map(renderItem).join('') + '</div>' : '')
+        + '</section>';
     }).join('');
   }
 
-  function filtrar(id, rolar, mover) {
-    estado.filtro = id;
-    estado.planta.destacar(id === TODOS ? null : id);
-    if (mover) estado.planta.irPara(id);
-    renderChips();
+  /**
+   * Abre um cômodo (fechando o anterior) ou fecha o que já estava aberto.
+   * @param {string} id Cômodo.
+   * @param {boolean} rolar Leva a tela até o cômodo.
+   * @param {boolean} doPlanta Veio de um toque na planta (espera os mascotes andarem).
+   */
+  function abrirComodo(id, rolar, doPlanta) {
+    const fechar = estado.aberto === id && !doPlanta;
+    estado.aberto = fechar ? null : id;
+    estado.planta.destacar(estado.aberto);
+    if (!fechar) estado.planta.irPara(id);
     renderGrade();
-    if (rolar) setTimeout(function () { $('#lista').scrollIntoView({ block: 'start' }); }, ATRASO_ROLAGEM_MS);
+    if (!rolar || fechar) return;
+    const secao = document.getElementById('secao-' + id);
+    if (!secao) return;
+    if (doPlanta) setTimeout(function () { secao.scrollIntoView({ block: 'start' }); }, ATRASO_ROLAGEM_MS);
+    else secao.scrollIntoView({ block: 'start' });
+  }
+
+  /** Cômodo que já começa aberto: a sala, ou o primeiro em que ainda falta algo. */
+  function comodoInicial() {
+    const comodos = comodosDaLista();
+    const sala = comodos.find(function (c) { return c.id === COMODO_INICIAL && c.falta > 0; });
+    return sala ? sala.id : (comodos[0] ? comodos[0].id : null);
   }
 
   /* ---------- Modal de PIX ---------- */
@@ -798,12 +830,9 @@
   /* ---------- Eventos ---------- */
 
   function ligarEventos() {
-    $('#chips').addEventListener('click', function (e) {
-      const chip = e.target.closest('[data-filtro]');
-      if (chip) filtrar(chip.dataset.filtro, false, true);
-    });
-
     $('#grade').addEventListener('click', function (e) {
+      const cabeca = e.target.closest('[data-abrir]');
+      if (cabeca) { abrirComodo(cabeca.dataset.abrir, true, false); return; }
       const botao = e.target.closest('[data-presentear]');
       if (!botao) return;
       const item = estado.dados.presentes.find(function (p) { return p.id === botao.dataset.presentear; });
@@ -907,10 +936,12 @@
     estado.dados = dados;
     $('#casal').textContent = dados.casal.nomes;
     estado.planta = Planta.criar($('#planta'), {
-      aoSelecionar: function (id) { filtrar(id, true, true); }
+      aoSelecionar: function (id) { abrirComodo(id, true, true); }
     });
     estado.dados.presentes.forEach(function (p) { p.reservadas = 0; });
-    filtrar(TODOS, false, false);
+    estado.aberto = comodoInicial();
+    estado.planta.destacar(estado.aberto);
+    renderGrade();
     setTimeout(function () { estado.planta.falar('Bem-vindos!'); }, 900);
     // Pequeno atraso para a planta "encher" com animação depois de desenhada.
     // O resumo do banco chega em seguida; sem ele, vale o JSON.
