@@ -268,7 +268,7 @@
     return Math.round(total * CENTAVOS_POR_REAL) / CENTAVOS_POR_REAL;
   }
 
-  /** Cômodos com presentes, os que ainda têm algo faltando primeiro e os completos no fim. */
+  /** Cômodos com presentes: a sala (que abre primeiro) no topo e os completos no fim; a ordem não muda enquanto a pessoa navega. */
   function comodosDaLista() {
     return estado.dados.comodos
       .map(function (c) {
@@ -276,7 +276,10 @@
         return { id: c.id, nome: c.nome, itens: itens, falta: faltaDoComodo(itens) };
       })
       .filter(function (c) { return c.itens.length > 0; })
-      .sort(function (a, b) { return (a.falta === 0) - (b.falta === 0); });
+      .sort(function (a, b) {
+        return ((a.falta === 0) - (b.falta === 0))
+          || ((b.id === COMODO_INICIAL) - (a.id === COMODO_INICIAL));
+      });
   }
 
   /** Lista em sanfona: um cômodo aberto por vez, os outros só com o resumo. */
