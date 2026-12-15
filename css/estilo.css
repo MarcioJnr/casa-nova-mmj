@@ -381,3 +381,13 @@ dialog.foto-grande::backdrop { background: rgba(0, 0, 0, .85); }
 .foto-grande-rodape p { flex: 1; margin: 0; text-align: center; font-size: 17px; }
 .foto-grande-rodape time { display: block; font: 600 17px Outfit, sans-serif; color: #f2c9a8; }
 .seta-foto { flex: none; width: 52px; height: 52px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .15); color: #fff; font-size: 30px; line-height: 1; cursor: pointer; }
+
+/* Mural em carrossel no celular: uma foto por vez, deslizando para o lado */
+.so-celular { display: none; }
+@media (max-width: 700px) {
+  .so-celular { display: inline; }
+  .so-computador { display: none; }
+  .fotos { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; margin-inline: calc(-1 * max(5vw, 16px)); padding: 0 max(5vw, 16px) 10px; scroll-padding-inline: max(5vw, 16px); scrollbar-width: none; }
+  .fotos::-webkit-scrollbar { display: none; }
+  .fotos .foto { flex: 0 0 84%; scroll-snap-align: start; }
+}

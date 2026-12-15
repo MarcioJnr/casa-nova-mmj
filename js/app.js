@@ -1004,7 +1004,7 @@
     estado.dados = dados;
     $('#casal').textContent = dados.casal.nomes;
     estado.planta = Planta.criar($('#planta'), {
-      aoSelecionar: function (id) { $('#filtros').reset(); abrirComodo(id, true, true); }
+      aoSelecionar: function (id) { estado.entrega = false; abrirComodo(id, true, true); }
     });
     estado.dados.presentes.forEach(function (p) { p.reservadas = 0; });
     estado.filtrados = dados.presentes;
