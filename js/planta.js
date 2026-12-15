@@ -28,7 +28,7 @@
     { id: 'banheiros', nome: 'Banho', d: 'M0 245H245V360H0Z', caixa: [0, 245, 245, 115], piso: 'azulejo', rotulo: [8, 324], destino: [210, 352], fala: 'Toalha limpa, por favor!' },
     { id: 'banheiros', nome: 'Banho', d: 'M505 245H750V360H505Z', caixa: [505, 245, 245, 115], piso: 'azulejo', rotulo: [513, 324] },
     { id: 'suite', nome: 'Suíte', d: 'M0 360H370V620H0Z', caixa: [0, 360, 370, 260], piso: 'madeira', rotulo: [8, 368], destino: [300, 565], fala: 'Nosso cantinho!' },
-    { id: 'quarto', nome: 'Quarto', d: 'M370 360H750V620H370Z', caixa: [370, 360, 380, 260], piso: 'madeira', rotulo: [600, 368], destino: [455, 530], fala: 'Escritório do dev!' }
+    { id: 'quarto', nome: 'Escritório', d: 'M370 360H750V620H370Z', caixa: [370, 360, 380, 260], piso: 'madeira', rotulo: [600, 368], destino: [455, 530], fala: 'Escritório do dev!' }
   ];
 
   // Lugares livres em cada cômodo para itens cadastrados pelo painel (sem desenho próprio).

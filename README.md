@@ -105,6 +105,7 @@ com um botão para confirmar. PIX sem aviso pelo site é lançado em **Lançar u
 | `supabase/14_experiencia.sql` | Entregas integrais, presenças e agradecimentos (a tabela de recados ficou no banco, mas o site não usa mais) |
 | `supabase/15_encontros.sql` | Encontros por link (`?s` sábado, `?d` domingo, `?p` noite de pizza), presença ligada ao encontro e data das fotos do mural |
 | `supabase/16_contato_por_encontro.sql` | Quem atende o WhatsApp de ajuda em cada encontro (no sábado, a Maísa); o número fica só no banco e é editável no painel |
+| `supabase/17_itens_cozinha_escritorio.sql` | Micro-ondas, liquidificador, cafeteira e sanduicheira na cozinha; luminária e decoração no escritório (códigos 41 a 46) |
 
 Para montar o banco do zero, rode os scripts em ordem: 01 → 02 → … → 14.
 
