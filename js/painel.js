@@ -725,6 +725,7 @@
   const LADO_MAXIMO_FOTO = 1600;
   const QUALIDADE_JPEG = 0.82;
   const PASTA_FOTOS = 'fotos';
+  const TAMANHO_MAXIMO_LEGENDA = 120;
 
   function urlFoto(caminho) { return cfg.url + '/storage/v1/object/public/' + PASTA_FOTOS + '/' + caminho; }
 
@@ -762,6 +763,35 @@
     });
   }
 
+  /**
+   * Formulário recolhido para corrigir a data e a legenda de uma foto já publicada.
+   * @param {object} f Linha da tabela fotos.
+   * @returns {HTMLElement}
+   */
+  function formEdicaoFoto(f) {
+    const detalhes = el('details', 'editar-foto');
+    detalhes.appendChild(el('summary', '', 'Editar data e legenda'));
+    const form = el('form', 'grade-form');
+    form.noValidate = true;
+    const data = el('input'); data.type = 'date'; data.value = f.tirada_em || '';
+    const legenda = el('input'); legenda.type = 'text'; legenda.maxLength = TAMANHO_MAXIMO_LEGENDA; legenda.value = f.legenda || '';
+    form.append(campo('Data da foto', data), campo('Legenda', legenda));
+    const salvar = el('button', 'botao', 'Salvar'); salvar.type = 'submit';
+    const status = el('p', 'mensagem'); status.setAttribute('role', 'status');
+    form.append(salvar, status);
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      salvar.disabled = true;
+      const { error } = await sb.from('fotos').update({ tirada_em: data.value || null, legenda: legenda.value.trim() || null }).eq('id', f.id);
+      salvar.disabled = false;
+      if (error) { status.classList.add('erro-msg'); status.textContent = 'Não deu para salvar: ' + error.message; return; }
+      mensagem('#msg-foto', 'Foto atualizada! O mural já mostra a correção.');
+      carregarFotos();
+    });
+    detalhes.appendChild(form);
+    return detalhes;
+  }
+
   async function carregarFotos() {
     const { data, error } = await sb.from('fotos').select('*').order('tirada_em', { ascending: true, nullsFirst: false }).order('criado_em');
     const alvo = $('#lista-fotos');
@@ -775,6 +805,7 @@
       img.loading = 'lazy';
       caixa.appendChild(img);
       caixa.appendChild(el('p', '', (f.tirada_em ? f.tirada_em.split('-').reverse().join('/') + ' · ' : '') + (f.legenda || (f.presente_id ? nomePresente(f.presente_id) : 'Sem legenda'))));
+      caixa.appendChild(formEdicaoFoto(f));
       caixa.appendChild(botao('Apagar', 'perigo', async function () {
         if (!window.confirm('Apagar esta foto do mural?')) return;
         await sb.storage.from(PASTA_FOTOS).remove([f.caminho]);

@@ -126,3 +126,6 @@ main .miolo > * + *, #app > * + * { margin-top: 20px; }
 .presenca-grupo .alerta { color: #b23a3a; font-weight: 700; }
 .encontro .caixa { grid-column: 1 / -1; }
 .encontro .caixa input { flex: none; width: 22px; height: 22px; min-height: 0; padding: 0; }
+.editar-foto summary { cursor: pointer; color: var(--azul); font-weight: 700; font-size: 15px; }
+.editar-foto .grade-form { grid-template-columns: minmax(0, 1fr); margin-top: 8px; }
+.editar-foto .grade-form label { grid-column: auto; }
