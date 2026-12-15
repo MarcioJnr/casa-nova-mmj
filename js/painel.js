@@ -202,6 +202,7 @@
     try {
       await carregarCatalogo();
       estado.carregado = true;
+      carregarConvite();
       carregarEvento();
       carregarFotos();
       carregarStatusLeitura();
@@ -242,7 +243,7 @@
     texto.appendChild(el('h3', '', (c.nome || 'Sem nome') + ' · ' + nomePresente(c.presente_id)));
     const partes = item ? c.partes + (c.partes === 1 ? ' parte' : ' partes') + ' · ' : '';
     texto.appendChild(el('p', '', partes + dataHora.format(new Date(c.criado_em)) + (c.origem === ORIGEM_PAINEL ? ' · lançado no painel' : '')));
-    if (c.forma === FORMA_NO_DIA) texto.appendChild(el('p', 'etiqueta-dia', 'Vai entregar no dia do almoço'));
+    if (c.forma === FORMA_NO_DIA) texto.appendChild(el('p', 'etiqueta-dia', c.presente_id ? (item && item.cotas === c.partes ? 'Entrega de presente no almoço' : 'Reserva antiga · conferir entrega') : 'Dinheiro no almoço'));
     if (c.origem === 'automatico') texto.appendChild(el('p', 'etiqueta-auto', 'Confirmado automaticamente pelo PIX'));
     if (c.status === STATUS.DESCARTADO && c.cancelado_por === 'convidado') texto.appendChild(el('p', 'etiqueta-cancelado', 'Cancelado pelo convidado'));
     if (c.status === STATUS.DESCARTADO && c.cancelado_por === 'expirado') texto.appendChild(el('p', 'etiqueta-cancelado', 'Expirou: o PIX não chegou em 24 h'));
@@ -296,10 +297,69 @@
     $('#n-lista-confirmados').textContent = confirmados.length;
     $('#n-lista-descartados').textContent = descartados.length;
 
-    renderLista('#lista-pendentes', pendentes, 'Nenhum PIX aguardando confirmação.');
+    const entregas = pendentes.filter(c => c.forma === FORMA_NO_DIA);
+    $('#n-entregas').textContent = entregas.length;
+    renderLista('#entregas', entregas, 'Nenhuma entrega pendente.');
+    renderLista('#lista-pendentes', pendentes.filter(c => c.forma !== FORMA_NO_DIA), 'Nenhum Pix aguardando confirmação.');
+    pesquisar();
     renderLista('#lista-confirmados', confirmados, 'Nada confirmado ainda.');
     renderLista('#lista-descartados', descartados, 'Nada descartado.');
   }
+
+  function pesquisar() {
+    const busca = $('#buscar').value.trim().toLowerCase();
+    const forma = $('#forma').value;
+    const situacao = $('#situacao').value;
+    const filtrando = Boolean(busca || forma || situacao);
+    $('#resultados').hidden = !filtrando;
+    $('#lista-pendentes').hidden = filtrando;
+    if (!filtrando) return;
+    const registros = estado.contribuicoes.filter(c =>
+      (!forma || forma === c.forma) && (!situacao || situacao === c.status)
+      && [c.nome, nomePresente(c.presente_id)].join(' ').toLowerCase().includes(busca));
+    renderLista('#resultados', registros, 'Nenhum registro encontrado.');
+    Array.from($('#resultados').children).forEach((linha, indice) => {
+      if (registros[indice]) linha.prepend(el('strong', '', registros[indice].status));
+    });
+  }
+
+  /** Apenas administradores podem ler respostas e moderar mensagens. */
+  async function carregarConvite() {
+    const [respostas, recados] = await Promise.all([
+      sb.from('presencas').select('nome,adultos,criancas,observacao').order('nome'),
+      sb.from('recados').select('id,nome,mensagem,autorizado,aprovado').order('criado_em', { ascending: false })
+    ]);
+    const lista = $('#convidados');
+    const mural = $('#moderacao');
+    lista.textContent = respostas.error ? 'Não foi possível consultar as presenças.' : '';
+    mural.textContent = recados.error ? 'Não foi possível consultar os recados.' : '';
+    if (respostas.data) {
+      const total = campo => respostas.data.reduce((soma,r) => soma + r[campo], 0);
+      const contar = (n, tipo) => n + ' ' + tipo + (n === 1 ? '' : 's');
+      const pessoas = (adultos, criancas) => contar(adultos, 'adulto') + ' · ' + contar(criancas, 'criança');
+      lista.append(el('strong', '', pessoas(total('adultos'), total('criancas'))));
+      respostas.data.forEach(r => lista.append(el('p', '', r.nome + ' · ' +
+        (r.adultos ? pessoas(r.adultos, r.criancas) : 'Não vai') +
+        (r.observacao ? ' · ' + r.observacao : ''))));
+    }
+    if (recados.data && !recados.data.length) mural.textContent = 'Nenhum recado recebido.';
+    for (const r of recados.data || []) {
+      const linha = el('article', 'agradecimento');
+      linha.append(el('p', '', r.nome + ' · ' + r.mensagem));
+      if (!r.autorizado) linha.append(el('strong', '', 'Privado'));
+      else linha.append(botao(r.aprovado ? 'Retirar do site' : 'Publicar no site', 'fantasma', async e => {
+        const alvo = e.currentTarget;
+        alvo.disabled = true;
+        const { error } = await sb.from('recados').update({ aprovado: !r.aprovado }).eq('id', r.id).select('id').single();
+        if (error) { alvo.disabled = false; linha.append(el('p', '', 'Não foi possível salvar.')); return; }
+        await carregarConvite();
+      }));
+      mural.append(linha);
+    }
+  }
+
+  $('#reler').onclick = carregarConvite;
+  for (const seletor of ['#buscar','#forma','#situacao']) $(seletor).oninput = pesquisar;
 
   function preencherSelect() {
     const select = $('#lancar-presente');
@@ -506,7 +566,7 @@
   function renderAgradecimentos() {
     const alvo = $('#lista-agradecimentos');
     alvo.replaceChildren();
-    const grupos = {};
+    const grupos = Object.create(null);
     estado.contribuicoes
       .filter(function (c) { return c.status === STATUS.CONFIRMADO; })
       .forEach(function (c) {
@@ -538,6 +598,14 @@
           catch (falha) { window.prompt('Copie a mensagem:', texto); }
         }));
       }
+      const enviado = lista.every(c => c.agradecido);
+      caixa.append(botao(enviado ? 'Agradecido ✓ · Desfazer' : 'Marcar agradecimento enviado', 'fantasma', async e => {
+        const alvoBotao = e.currentTarget;
+        alvoBotao.disabled = true;
+        const { error } = await sb.from('contribuicoes').update({ agradecido: !enviado }).in('id', lista.map(c => c.id));
+        if (error) { alvoBotao.disabled = false; caixa.append(el('p', '', 'Não foi possível atualizar.')); return; }
+        await carregarContribuicoes();
+      }));
       alvo.appendChild(caixa);
     });
   }

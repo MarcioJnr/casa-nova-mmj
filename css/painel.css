@@ -103,3 +103,11 @@ main .miolo > * + *, #app > * + * { margin-top: 20px; }
 .miniatura img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: var(--suave); }
 .miniatura p { margin: 0; font-size: 13px; color: var(--ink2); }
 .miniatura .botao { min-height: 40px; padding: 0 10px; }
+
+.tarefas, .busca { display: flex; flex-wrap: wrap; gap: 10px; margin-block: 18px; }
+.tarefas a { background: var(--card); border: 1px solid var(--linha); border-radius: 12px; color: var(--azul); padding: 10px 14px; font-weight: 700; }
+.busca label { flex: 1 1 180px; }
+#moderacao, #convidados { overflow-wrap: anywhere; }
+#moderacao article { margin: 12px 0; }
+#t-recados, #t-convidados { margin: 24px 0 12px; }
+#resultados > * { flex-wrap: wrap; }

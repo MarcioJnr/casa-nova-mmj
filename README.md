@@ -8,6 +8,23 @@ Easter egg: toque nos mascotes.
 
 HTML, CSS e JS puros, sem build. Roda direto no GitHub Pages.
 
+## Convite, presentes e painel
+
+Antes da publicação, aplique uma vez **[14_experiencia.sql](supabase/14_experiencia.sql)** após os scripts 01 a 13. A proteção de entregas integrais depende desse script no servidor. Ele preserva reservas anteriores, inclusive as parciais que precisam de conferência no painel.
+
+- **Lista** — filtre pelo valor mínimo antes dos centavos identificadores ou pelo produto completo. Entrega física exige todas as partes disponíveis.
+- **Presença** — independe de presente. Uma chave aleatória guardada no navegador permite substituir a resposta do grupo. Outro navegador cria outra resposta. Só administradores leem as respostas e restrições alimentares. Confira duplicidades e defina quando remover os dados após o evento.
+- **Recados** — privados por padrão. O site exibe apenas os autorizados pelo convidado e publicados pelo casal. Retirar uma mensagem afeta as próximas consultas.
+- **Fotos** — as fotos do mural são públicas. Confira legendas e fotos de teste antes do evento.
+- **Painel** — use os atalhos para filtrar registros, conferir entregas, atualizar convidados e recados, moderar mensagens e marcar agradecimentos. Marcar um agradecimento não envia mensagens.
+- **Evento** — defina horário e WhatsApp em Almoço e lista. Sem horário, a agenda usa o dia inteiro. A localização é pedida por WhatsApp.
+
+### Testes locais
+
+Execute `node --test tests/experiencia.test.js` com Node 22. Para o teste de PostgreSQL, instale `@electric-sql/pglite` em uma pasta temporária, aponte `NODE_PATH` para seu `node_modules` e rode `node tests/banco.cjs`. O teste cria um banco em memória com a função de reserva do script 12 e simula autenticação, limite por origem e leitura da origem. Ele não usa credenciais, e-mail ou banco remoto.
+
+O servidor estático comum usa a configuração real do projeto. Para testes de escrita, use um ambiente isolado.
+
 ## Estrutura
 
 ```
@@ -22,11 +39,10 @@ js/vendor/supabase.js   supabase-js 2.45.4 (MIT), usado só no painel
 js/config.js            URL e chave pública do Supabase
 js/api.js               chamadas públicas (resumo e reserva)
 js/painel.js            painel de administração
-js/telao.js             modo telão
 img/previa.png          imagem de prévia do link (WhatsApp, redes)
 painel.html             painel (sem link no site)
 supabase/               scripts do banco
-data/presentes.json     ✏️ tudo que vocês editam fica aqui
+data/presentes.json     casal, Pix, cômodos e catálogo de contingência
 ```
 
 ## Páginas
@@ -35,7 +51,6 @@ data/presentes.json     ✏️ tudo que vocês editam fica aqui
 |---|---|
 | `/` | A lista de presentes |
 | `/painel.html` | Painel de vocês (login por link mágico) |
-| `/telao.html` | Modo telão (opcional, sem manutenção): planta grande, progresso e QR Code do site |
 | `/plaquinha.html` | Plaquinha A5 para imprimir e deixar na mesa, com o QR Code do site |
 
 Nenhuma delas tem link no site; só quem sabe o endereço chega lá.
@@ -47,8 +62,7 @@ Nenhuma delas tem link no site; só quem sabe o endereço chega lá.
 2. Vocês entram em **`/painel.html`** (sem link no site), com o link mágico enviado por e-mail.
 3. Quando o PIX cair, tocam em **Confirmar** (o quadradinho fica cheio) ou **Descartar** (as partes voltam a ficar livres).
 
-Quem prefere **entregar no dia** (dinheiro ou o próprio presente) toca em "Vou entregar no dia": as partes ficam reservadas
-do mesmo jeito e aparecem no painel com a etiqueta "Vai entregar no dia do almoço" e o botão **Recebi**.
+Quem escolhe **Levar no dia** pode reservar o produto inteiro ou avisar que levará dinheiro. As entregas aparecem no painel com o botão **Recebi**.
 
 No celular, o modal mostra primeiro o botão **Copiar código do PIX** e o passo a passo; o QR Code fica para quem paga por outro aparelho.
 Se a pessoa copiar o código e sair para o app do banco, ao voltar a página lembra de tocar em "Fiz o PIX".
@@ -88,15 +102,16 @@ com um botão para confirmar. PIX sem aviso pelo site é lançado em **Lançar u
 | `supabase/11_expirar_reservas.sql` | Reservas de PIX sem pagamento expiram em 24 h (pg_cron a cada 15 min); PIX tardio reaproveita a reserva expirada |
 | `supabase/12_melhorias.sql` | Data/horário e "encerrar lista" editáveis no painel, sinal de vida do script, detalhes do PIX para o aviso por e-mail, limite de 10 reservas aguardando por conexão, mural de fotos (tabela + Storage) |
 | `supabase/13_whatsapp_ajuda.sql` | Número do botão "Precisa de ajuda?" (WhatsApp), guardado só no banco e editável no painel em "Almoço e lista" |
+| `supabase/14_experiencia.sql` | Entregas integrais, presenças, recados moderados e agradecimentos |
 
-Para montar o banco do zero, rode os scripts em ordem: 01 → 02 → … → 12.
+Para montar o banco do zero, rode os scripts em ordem: 01 → 02 → … → 14.
 
 `ferramentas/limpar_testes.sql` apaga reservas e PIX de teste antes de divulgar (confere com SELECT antes).
 
-- O público só consegue **reservar** (validado no banco, sem passar do total de partes) e **ler as contagens**. Nomes nunca saem do banco para o site.
+- A consulta da lista não expõe os nomes dos contribuintes. Recados públicos incluem a assinatura autorizada.
 - Só e-mails da tabela `admins` leem, confirmam, descartam e lançam.
 - `js/config.js` tem a URL e a chave **anon**, que é pública por definição; quem protege os dados são as regras do banco.
-- Se o Supabase estiver fora do ar ou pausado, o site continua funcionando com os números do `presentes.json`.
+- Se falhar o catálogo, a configuração ou o resumo, a lista fica em modo de consulta. Os itens de contingência podem estar desatualizados.
 - No plano gratuito o projeto **pausa após ~7 dias sem acesso**. Se acontecer, entrem no dashboard do Supabase e cliquem em *Restore*.
 
 ### Configuração de login (uma vez, no dashboard do Supabase)

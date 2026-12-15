@@ -32,7 +32,7 @@
       const [h, min] = horario.split(':');
       texto += ' · ' + Number(h) + 'h' + (min === '00' ? '' : min);
     }
-    return texto;
+    return horario ? texto : texto + ' · Horário a confirmar';
   }
 
   function somarDia(p) {

@@ -2,19 +2,20 @@
   VOICE: acolhedor e simples, para a família toda ler sem esforço (letra grande, pouco ruído).
   IDEA: uma planta de arquiteto que vai sendo mobiliada a cada presente.
   PICTURE: a planta da casa com pisos de azulejo e madeira, móveis desenhados e os mascotes do casal.
-  COLOUR and TYPE: branco quente e grafite, azul de azulejo como único acento; tons terrosos só nos detalhes. Outfit + Nunito Sans.
+  COLOUR and TYPE: creme, sálvia e terracota. Georgia, Outfit e Nunito Sans.
   LAYOUT: texto e progresso à esquerda, planta à direita; abaixo, os presentes em sanfona por cômodo (um aberto por vez).
 */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f7f3ec, #15181d);
-  --card: light-dark(#ffffff, #1e232b);
-  --suave: light-dark(#efe8dc, #262c35);
-  --ink: light-dark(#2b3442, #f2eee7);
-  --ink2: light-dark(#4a5361, #c4c9d0);
-  --linha: light-dark(#e3d9c9, #333a45);
-  --azul: light-dark(#2b59a6, #7fa3e0);
-  --azul-ink: light-dark(#ffffff, #10161f);
+  --bg: light-dark(#faf7f2, #201e1a);
+  --card: light-dark(#fffefa, #2c2924);
+  --suave: light-dark(#ede5d9, #3a352f);
+  --ink: light-dark(#302d29, #fff8ed);
+  --ink2: light-dark(#655f58, #ded4c6);
+  --linha: light-dark(#ddd3c5, #51493e);
+  --azul: light-dark(#395d4c, #adcbb4);
+  --azul-ink: light-dark(#fff, #17291f);
+  --barro: light-dark(#984929, #f5b193);
   --raio: 16px;
 }
 :root[data-theme=light] { color-scheme: light; }
@@ -68,7 +69,7 @@ button, input { font: inherit; }
 .fixos .vidro-f { fill: #caf0f8; }
 .paredes path { fill: none; stroke: #2b3442; stroke-width: 7; stroke-linejoin: miter; }
 .externo { stroke: #d8cfc0; stroke-width: 2; }
-.rotulo rect { fill: #2b3442; }
+.rotulo rect { fill: #344f42; }
 .rotulo text { font: 600 18px Outfit, sans-serif; fill: #fff; }
 .movel { transform-box: fill-box; transform-origin: center; }
 .movel.pendente :is(rect, circle, ellipse, path, line) { fill: transparent !important; stroke: #b8ab95 !important; stroke-width: 1.5 !important; stroke-dasharray: 3 3; opacity: .7; }
@@ -294,3 +295,72 @@ html.letra-grande body { zoom: 1.2; }
 .seta { font-size: 22px; color: var(--azul); }
 .comodo-secao .grade-itens { padding: 0 14px 14px; }
 .comodo-secao .item { background: var(--bg); }
+
+/* Convite, escolhas e mural */
+h1, h2, .progresso strong { font-family: Georgia, serif; font-weight: 400; }
+.topo { background: radial-gradient(ellipse at 80% 50%, var(--suave), transparent 65%); }
+.topo h1 { color: var(--azul); font-size: clamp(38px,5vw,68px); letter-spacing: -.045em; }
+.topo-linha { gap: 6px; margin-bottom: 14px; }
+.topo .monograma { color: var(--barro); font-size: 16px; gap: 7px; }
+.monograma b { color: var(--barro); border-color: currentColor; width: 40px; height: 40px; }
+.topo .botao-letra { padding-inline: 10px; font-size: 15px; }
+.intro { margin-top: 12px; line-height: 1.5; }
+.convite, .atalhos { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.convite { margin-top: 16px; padding-block: 12px; border-block: 1px solid var(--linha); }
+.convite p { margin: 0; }
+.convite .data-evento { width: 100%; font-size: 18px; }
+.convite a, .convite .link-botao, .voltar { color: var(--azul); font-size: 16px; font-weight: 700; text-underline-offset: 4px; }
+.convite .link-botao { padding: 0; }
+.caminhos { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.caminho { padding: 10px; min-height: 52px; gap: 8px; justify-content: center; }
+.caminho:first-child { grid-column: 1 / -1; background: var(--azul); color: var(--azul-ink); min-height: 60px; }
+.caminho svg { width: 26px; height: 26px; stroke: currentColor; }
+.caminho:not(:first-child) strong { font-size: 17px; }
+.caminho:disabled { opacity: .65; cursor: default; }
+.caminho:enabled:hover, .botao:enabled:hover { transform: translateY(-1px); }
+.lado-planta { grid-template-columns: 1fr auto; align-items: center; }
+.lado-planta .progresso strong { font-size: clamp(20px,2vw,26px); }
+.lado-planta .planta { grid-column: 1 / -1; box-shadow: 0 14px 38px #49351d0f; }
+.planta.ampliada { overflow: auto; max-height: 75vh; }
+.planta.ampliada svg { min-width: max(950px,150%); }
+.lista-cabeca { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; }
+.filtros { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; margin-top: 20px; }
+.filtros label { font-size: 16px; font-weight: bold; flex: 1 1 145px; }
+.filtros select, .conv-form :is(textarea,select,input:not([type=checkbox])), .busca input, .busca select {
+  display: block; width: 100%; min-height: 46px; margin-top: 5px; padding: 8px; font: inherit; font-weight: normal;
+  background: var(--card); color: var(--ink); border: 1px solid var(--linha); border-radius: 10px;
+}
+input[type=checkbox] { width: 20px; height: 20px; vertical-align: middle; accent-color: var(--azul); }
+.filtros label:has(input), .filtros button { min-height: 46px; display: flex; align-items: center; gap: 5px; }
+#criterio { margin-block: 16px; }
+#minhas { margin-top: 16px; }
+#minhas summary { cursor: pointer; color: var(--azul); font-weight: bold; }
+#aviso-rede { background: var(--suave); padding: 12px; }
+.ilustracao { display: flex; align-items: center; gap: 18px; color: var(--ink2); font-weight: bold; }
+.ilustracao svg { width: 80px; height: 70px; padding: 9px; border-radius: 15px; color: var(--barro); background: color-mix(in srgb, var(--c) 15%, var(--card)); }
+.item-rodape { margin-top: auto; }
+.item-rodape .botao { width: 100%; }
+.item .preco, .botao { white-space: normal; overflow-wrap: anywhere; }
+.atalhos { gap: 6px; }
+.atalhos .botao { padding-inline: 12px; font-size: 16px; }
+.atalhos [aria-pressed=true] { background: var(--azul); color: var(--azul-ink); }
+.total small { display: block; font: 600 17px Outfit,sans-serif; }
+.conv-form, .conv-form fieldset { display: grid; gap: 14px; border: 0; padding: 0; margin: 0; }
+.conv-form textarea { resize: vertical; }
+.mensagens { background: var(--suave); text-align: center; }
+#recados { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 18px; margin-top: 24px; }
+#recados blockquote { margin: 0; padding: 22px; border-radius: 18px; background: var(--card); font: italic 21px/1.5 Georgia,serif; overflow-wrap: anywhere; }
+#recados footer, .foto time { display: block; font: 600 17px Outfit,sans-serif; margin-top: 12px; color: var(--barro); }
+@media (max-width: 520px) {
+  .topo { padding-top: 18px; }
+  .topo .monograma { font-size: 14px; }
+  .topo .monograma b { width: 34px; height: 34px; font-size: 13px; }
+  .convite { gap: 0 12px; padding-block: 6px; }
+  .filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .filtros select { font-size: 16px; padding-inline: 4px; }
+  .filtros label { font-size: 15px; }
+  .caminho:not(:first-child) { padding-inline: 6px; }
+  .lado-planta { gap: 6px; }
+  #zoom { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

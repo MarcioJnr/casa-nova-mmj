@@ -37,7 +37,13 @@
   }
 
   global.Api = {
-    /** Itens ativos da lista: [{ id, codigo, comodo, nome, descricao, valor, cotas, link, ordem }]. */
+    /** Registra ou substitui a resposta do grupo neste aparelho. */
+    responder: dados => chamar('responder_convite', dados),
+    /** Retorna apenas recados autorizados e publicados. */
+    recados: () => chamar('recados_publicos'),
+    /** Envia uma mensagem ainda sem aprovação. */
+    enviarRecado: dados => chamar('enviar_recado', dados),
+    /** Consulta os itens ativos da lista. */
     catalogo: function () { return chamar('catalogo'); },
     /** [{ data_evento, horario, lista_encerrada }] */
     configuracao: function () { return chamar('configuracao_publica'); },
@@ -47,7 +53,11 @@
     resumo: function () { return chamar('resumo_partes'); },
     /** Registra o aviso do convidado. presenteId nulo = contribuição livre; forma = 'pix' ou 'no_dia'. */
     reservar: function (presenteId, partes, valor, nome, forma) {
-      return chamar('reservar', { p_presente_id: presenteId, p_partes: partes, p_valor: valor, p_nome: nome || null, p_forma: forma || 'pix' });
+      return chamar('reservar', { p_presente_id: presenteId, p_partes: partes, p_valor: valor, p_nome: nome || null, p_forma: forma || 'pix' })
+        .then(id => {
+          if (typeof id !== 'string' || !id) throw new Error('reserva_nao_confirmada');
+          return id;
+        });
     },
     /** Cancela uma reserva do próprio convidado (só se ainda estiver aguardando). Devolve true/false. */
     cancelar: function (id) { return chamar('cancelar_reserva', { p_id: id }); },

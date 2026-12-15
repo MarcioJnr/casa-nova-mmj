@@ -50,7 +50,7 @@
 
   const $ = function (seletor) { return document.querySelector(seletor); };
 
-  const estado = { config: null, dados: null, aberto: null, planta: null, minhas: lerMinhas(), situacao: {}, online: false, pendente: null, modalAtual: null };
+  const estado = { config: null, dados: null, aberto: null, planta: null, minhas: lerMinhas(), situacao: {}, online: false, catalogoOk: false, pendente: null, modalAtual: null };
 
   /** Escapa texto vindo do JSON antes de entrar em HTML. */
   function esc(texto) {
@@ -101,6 +101,7 @@
     const ids = estado.minhas.map(function (r) { return r.id; });
     if (!ids.length) return Promise.resolve();
     return Api.situacao(ids).then(function (linhas) {
+      if (!Array.isArray(linhas)) return;
       const vistos = {};
       (linhas || []).forEach(function (l) { vistos[l.id] = l.status; });
       estado.minhas = estado.minhas.filter(function (r) { return vistos[r.id] && vistos[r.id] !== STATUS_DESCARTADO; });
@@ -149,11 +150,15 @@
   function atualizarResumo() {
     return Promise.all([Api.resumo(), atualizarSituacao()]).then(function (respostas) {
       const linhas = respostas[0];
+      if (!Array.isArray(linhas)) throw new Error('sem_resumo');
       aplicarResumo(linhas);
-      renderMinhasLivres();
+
       renderGrade();
       renderProgresso();
-    }, function () { /* sem backend: segue com o JSON */ });
+    }).catch(function () {
+      estado.online = false;
+      renderGrade();
+    });
   }
   function corComodo(id) {
     const c = estado.dados.comodos.find(function (x) { return x.id === id; });
@@ -188,7 +193,7 @@
   function renderProgresso() {
     const progresso = calcularProgresso();
     const pct = Math.round(progresso.geral);
-    $('#pct-geral').textContent = pct + '%';
+    $('#pct-geral').textContent = pct ? pct + '% da casa montada' : 'Conheça nosso cantinho';
     $('#barra-geral').style.width = progresso.geral + '%';
     $('#aviso-completa').hidden = !(progresso.geral >= PERCENTUAL_COMPLETO) || listaEncerrada();
     const nomes = {};
@@ -216,13 +221,12 @@
     return '<div class="cotas" role="img" aria-label="' + rotulo + '">' + html + '</div>';
   }
 
-  /** Linha "Falta R$ X" com barrinha, para presentes em partes já começados. */
+  /** Progresso em partes, para presentes em partes já começados. */
   function renderFalta(item) {
     const falta = restantes(item);
     if (item.cotas <= 1 || falta === 0 || falta === item.cotas) return '';
     const pct = (ocupadas(item) / item.cotas) * PERCENTUAL_TOTAL;
-    const valorFalta = Math.round(valorCota(item) * falta * CENTAVOS_POR_REAL) / CENTAVOS_POR_REAL;
-    return '<div class="falta"><p>Falta ' + formatar(valorFalta) + '</p><div class="barrinha"><span style="width:' + pct.toFixed(1) + '%"></span></div></div>';
+    return '<div class="falta"><p>' + ocupadas(item) + ' de ' + item.cotas + ' partes escolhidas' + '</p><div class="barrinha"><span style="width:' + pct.toFixed(1) + '%"></span></div></div>';
   }
 
   /** Cartão de um presente (dentro do cômodo aberto). */
@@ -230,8 +234,12 @@
     const falta = restantes(p);
     const completo = falta === 0;
     const minhas = minhasDoItem(p.id);
-    const detalhe = p.cotas > 1 && !completo ? ' · dá pra ajudar com ' + formatar(valorCota(p)) : '';
+    const entrega = $('#modo').value === 'entrega';
+    const parcial = !entrega && $('#base').value !== 'inteiro' && p.cotas > 1 && !completo;
+    const ativo = Reservas.disponivel(estado);
     return '<article class="item' + (completo ? ' completo' : '') + '" style="--c:' + corComodo(p.comodo) + '">'
+      + '<div class="ilustracao"><svg aria-hidden="true" data-desenho="' + esc(p.id) + '" viewBox="0 0 48 48"><path d="M8 20h32v22H8zM5 13h38v7H5zM24 13v29M24 13Q4 2 14 2Q20 2 24 13Q29 2 34 2Q44 2 24 13" fill="none" stroke="currentColor" stroke-width="2"/></svg>'
+      + '<small>' + esc(nomeComodo(p.comodo)) + '</small></div>'
       + '<h3>' + esc(p.nome) + '</h3>'
       + '<p class="item-desc">' + esc(p.descricao || '') + '</p>'
       + (PADRAO_LINK.test(p.link || '')
@@ -245,18 +253,16 @@
       }).join('')
       + renderFalta(p)
       + '<div class="item-rodape">'
-      + '<p class="preco">' + formatar(p.valor) + (detalhe ? '<small>' + esc(detalhe) + '</small>' : '') + '</p>'
-      + (completo
-        ? '<button type="button" class="botao" disabled>Já foi!</button>'
-        : listaEncerrada()
-          ? '<button type="button" class="botao" disabled>Lista encerrada</button>'
-          : '<button type="button" class="botao" data-presentear="' + esc(p.id) + '">Quero dar este</button>')
+      + '<p class="preco">' + (parcial ? 'A partir de ' + formatar(valorCota(p)) + '<small> · Total ' + formatar(p.valor) + '</small>' : formatar(p.valor)) + '</p>'
+      + (completo || !ativo
+        ? '<button class="botao" disabled>' + (listaEncerrada() ? 'Lista encerrada' : !ativo ? 'Em consulta' : 'Já escolhido') + '</button>'
+        : '<button class="botao" data-presentear="' + esc(p.id) + '">' + (entrega ? 'Levar este presente' : 'Quero presentear') + '</button>')
       + '</div></article>';
   }
 
   /** Presentes do cômodo, com os que ainda faltam primeiro. */
   function itensDoComodo(id) {
-    return estado.dados.presentes
+    return estado.filtrados
       .filter(function (p) { return p.comodo === id; })
       .slice()
       .sort(function (a, b) { return (restantes(a) === 0) - (restantes(b) === 0); });
@@ -284,16 +290,39 @@
 
   /** Lista em sanfona: um cômodo aberto por vez, os outros só com o resumo. */
   function renderGrade() {
-    const comodos = comodosDaLista();
-    if (!comodos.length) {
-      $('#grade').innerHTML = '<p class="vazio">Nada por aqui ainda.</p>';
+    if (!estado.dados) return;
+    const entrega = $('#modo').value === 'entrega';
+    $('#base').disabled = entrega;
+    if (entrega) $('#base').value = 'inteiro';
+    const filtro = { entrega, base: $('#base').value, ordem: $('#ordem').value,
+      limite: Number($('#limite').value), disponiveis: $('#disponiveis').checked };
+    estado.filtrados = Catalogo.filtrar(estado.dados.presentes, filtro, restantes);
+    const consulta = !(estado.catalogoOk && estado.online && estado.config);
+    $('#aviso-rede').hidden = !consulta;
+    document.querySelectorAll('#caminhos [data-caminho]:not([data-caminho="lista"])').forEach(botao => {
+      botao.disabled = consulta || listaEncerrada();
+    });
+    $('#criterio').textContent = entrega ? 'Reserve o produto inteiro antes de comprar. Os preços são referências.'
+      : 'Escolha uma parte ou o presente inteiro. No Pix, os centavos identificam o item.';
+    MeusPresentes.render($('#minhas'), estado, nomeDaReserva, moeda, esc);
+    if (!estado.filtrados.length) {
+      $('#grade').innerHTML = '<p class="vazio">Nenhum presente encontrado. Experimente limpar os filtros.</p>';
       return;
+    }
+    if (filtro.ordem !== 'comodo') {
+      $('#grade').innerHTML = '<div class="grade-itens">' + estado.filtrados.map(renderItem).join('') + '</div>';
+      Catalogo.ilustrar($('#grade'));
+      return;
+    }
+    const comodos = comodosDaLista();
+    if (estado.aberto && !comodos.some(c => c.id === estado.aberto)) {
+      estado.aberto = comodos[0]?.id || null;
     }
     $('#grade').innerHTML = comodos.map(function (c) {
       const aberto = estado.aberto === c.id;
       const resumo = c.falta === 0
         ? 'Completo ✓'
-        : c.itens.length + (c.itens.length === 1 ? ' presente' : ' presentes') + ' · falta ' + formatar(c.falta);
+        : c.itens.length + (c.itens.length === 1 ? ' presente' : ' presentes');
       return '<section class="comodo-secao' + (aberto ? ' aberto' : '') + (c.falta === 0 ? ' completo' : '') + '" id="secao-' + esc(c.id) + '" style="--c:' + corComodo(c.id) + '">'
         + '<h3 class="comodo-titulo"><button type="button" data-abrir="' + esc(c.id) + '" aria-expanded="' + aberto + '" aria-controls="itens-' + esc(c.id) + '">'
         + '<span class="comodo-nome">' + esc(c.nome) + '<small>' + esc(resumo) + '</small></span>'
@@ -301,6 +330,7 @@
         + (aberto ? '<div class="grade-itens" id="itens-' + esc(c.id) + '">' + c.itens.map(renderItem).join('') + '</div>' : '')
         + '</section>';
     }).join('');
+    Catalogo.ilustrar($('#grade'));
   }
 
   /**
@@ -340,6 +370,8 @@
 
   function abrirModal() {
     const modal = $('#modal');
+    modal.scrollTop = 0;
+    $('#modal-corpo').scrollTop = 0;
     if (typeof modal.showModal === 'function') {
       if (!modal.open) modal.showModal();
     } else {
@@ -426,8 +458,8 @@
     + '<li>Confirme e volte aqui para tocar em <strong>Fiz o PIX</strong>. Se esquecer, tudo bem.</li></ol>';
 
   /** Link de ajuda no WhatsApp dentro do modal (só quando há número no banco). */
-  function ajudaModal() {
-    const url = Ajuda.link(estado.config && estado.config.whatsapp, MENSAGEM_AJUDA_PIX);
+  function ajudaModal(mensagem) {
+    const url = Ajuda.link(estado.config && estado.config.whatsapp, mensagem || MENSAGEM_AJUDA_PIX);
     return url ? '<a class="link-ajuda centro" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Precisa de ajuda? Fale com o Márcio no WhatsApp</a>' : '';
   }
 
@@ -439,6 +471,10 @@
 
   /** Abre o modal para um item (com partes) ou para contribuição livre. */
   function presentear(item, valorLivre, quantidadeInicial) {
+    if (!Reservas.disponivel(estado) || (item && !restantes(item))) {
+      mensagemModal('Não foi possível abrir o Pix', 'Atualize a lista para conferir a disponibilidade.');
+      return;
+    }
     const livre = !item;
     const cota = livre ? valorLivre : valorCota(item);
     const maximo = livre ? 1 : Math.max(1, restantes(item));
@@ -449,7 +485,6 @@
     function montar() {
       const centavos = livre ? 0 : centavosIdentificador(item);
       const total = Math.round((cota * quantidade + centavos) * CENTAVOS_POR_REAL) / CENTAVOS_POR_REAL;
-      const totalNoDia = Math.round(cota * quantidade * CENTAVOS_POR_REAL) / CENTAVOS_POR_REAL;
       const descricao = livre
         ? 'MMJ contribuicao livre'
         : 'MMJ ' + item.nome + (quantidade > 1 ? ' x' + quantidade : '');
@@ -466,15 +501,11 @@
       const copiarBotao = '<button type="button" class="botao grande" data-copiar>Copiar código do PIX</button>';
       const codigoVisivel = '<details class="detalhe" id="detalhe-codigo"><summary>Ver o código</summary><code id="codigo-pix">' + esc(codigo) + '</code></details>';
 
-      const blocoNoDia = !livre
-        ? '<div class="no-dia"><p>Prefere entregar no dia do almoço, em dinheiro ou o próprio presente?</p>'
-          + '<button type="button" class="botao fantasma" data-no-dia>Vou levar no dia (' + moeda.format(totalNoDia) + ')</button></div>'
-        : '';
       const maisOpcoes = '<details class="detalhe mais-opcoes" id="mais-opcoes"><summary>Mais opções</summary><div class="mais-corpo">'
         + (celular
           ? GuiaPix.html() + '<details class="detalhe"><summary>Vai pagar por outro celular? Mostrar QR Code</summary>' + qr + '</details>'
           : '<button type="button" class="botao fantasma" data-copiar>Copiar código do PIX</button>')
-        + codigoVisivel + blocoNoDia + '</div></details>';
+        + codigoVisivel + '</div></details>';
 
       $('#modal-corpo').innerHTML =
         '<button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>'
@@ -485,9 +516,13 @@
             + '<output aria-live="polite">' + formatar(Math.round(cota * quantidade * CENTAVOS_POR_REAL) / CENTAVOS_POR_REAL) + '</output>'
             + '<button type="button" data-mais aria-label="Aumentar ' + esc(formatar(cota)) + '"' + (quantidade >= maximo ? ' disabled' : '') + '>+</button></div>'
             + renderCotasModal(item, quantidade) + '</div>'
+            + '<div class="atalhos">' + Valores.atalhos(maximo).map(n =>
+              '<button class="botao fantasma" data-qtd="' + n + '" aria-pressed="' + (n === quantidade) + '">'
+              + (n === maximo ? (n === item.cotas ? 'Inteiro · ' : 'Completar · ') : '') + formatar(n * cota) + '</button>').join('') + '</div>'
           : '')
-        + '<p class="total">' + moeda.format(total) + '</p>'
-        + (centavos ? '<p class="miudo">Os centavos ajudam a gente a saber qual foi o presente.</p>' : '')
+        + '<p class="total"><small>Total do Pix</small> ' + moeda.format(total) + '</p>'
+        + '<p class="miudo">Confira o destinatário no banco · <strong>' + esc(estado.dados.pix.nome) + '</strong></p>'
+        + (centavos ? '<p class="miudo">Os centavos identificam o presente. Não há taxa.</p>' : '')
         + (celular
           ? copiarBotao + PASSOS_CELULAR
           : '<div class="pix-computador">' + qr + PASSOS_COMPUTADOR + '</div>')
@@ -512,9 +547,12 @@
       $('#modal-corpo [data-feito]').addEventListener('click', function (e) {
         avisarPix(item, quantidade, total, nome.trim(), e.currentTarget, FORMA_PIX);
       });
-      const noDia = $('#modal-corpo [data-no-dia]');
-      if (noDia) noDia.addEventListener('click', function (e) {
-        avisarPix(item, quantidade, totalNoDia, nome.trim(), e.currentTarget, FORMA_NO_DIA);
+      $('#modal-corpo').querySelectorAll('[data-qtd]').forEach(b => {
+        b.onclick = () => {
+          quantidade = Number(b.dataset.qtd);
+          montar();
+          $('#modal-corpo [data-qtd][aria-pressed="true"]').focus();
+        };
       });
     }
 
@@ -563,13 +601,18 @@
 
   /** Registra o aviso (PIX feito ou entrega no dia) e mostra o agradecimento. */
   function avisarPix(item, quantidade, total, nome, botao, forma) {
-    const jaPago = 'Se você já fez o PIX, fique tranquilo: ele é reconhecido automaticamente pelo valor.';
+    const entrega = forma === FORMA_NO_DIA;
+    if (!Reservas.disponivel(estado) && !listaEncerrada()) {
+      mensagemModal('Lista em modo de consulta', Reservas.erro(entrega, false));
+      return Promise.resolve();
+    }
+    const jaPago = entrega ? 'Confira com a gente antes de comprar.' : 'Se já pagou, não repita o Pix. Vamos conferir pelo extrato.';
     if (listaEncerrada()) {
       mensagemModal('A lista foi encerrada', 'Muito obrigado pelo carinho! ' + jaPago);
       return Promise.resolve();
     }
     if (aguardandoNesteNavegador() >= LIMITE_AGUARDANDO_POR_NAVEGADOR) {
-      mensagemModal('Você já tem várias reservas aguardando', 'Assim que os PIX delas chegarem, dá para reservar mais. ' + jaPago);
+      mensagemModal('Você já tem várias reservas aguardando', 'Fale com a gente para conferir suas reservas. ' + jaPago);
       return Promise.resolve();
     }
     if (botao) {
@@ -577,43 +620,38 @@
       botao.textContent = 'Registrando…';
     }
     if (nome) salvarNome(nome);
-    limparPendente();
+    if (forma === FORMA_PIX) limparPendente();
     return Api.reservar(item ? item.id : null, quantidade, total, nome, forma)
       .then(function (id) {
         if (typeof id === 'string' && id) {
           adicionarMinha({ id: id, itemId: item ? item.id : null, partes: quantidade, valor: total, forma: forma, em: Date.now() });
         }
-        return atualizarResumo().then(function () { concluir(item, quantidade, '', forma, id); });
+        return atualizarResumo().then(function () { concluir(forma, id); });
       }, function (erro) {
         const texto = String(erro && erro.message);
         if (texto.indexOf(ERRO_ENCERRADA) >= 0 || texto.indexOf(ERRO_LIMITE) >= 0) {
           return carregarConfig().then(function () {
             mensagemModal(texto.indexOf(ERRO_ENCERRADA) >= 0 ? 'A lista foi encerrada' : 'Muitas reservas aguardando nesta conexão',
-              (texto.indexOf(ERRO_ENCERRADA) >= 0 ? 'Muito obrigado pelo carinho! ' : 'Espere os PIX anteriores chegarem ou fale com a gente no WhatsApp. ') + jaPago);
+              (texto.indexOf(ERRO_ENCERRADA) >= 0 ? 'Muito obrigado pelo carinho! ' : 'Tente mais tarde ou fale com a gente pelo WhatsApp. ') + jaPago);
           });
         }
         const esgotou = texto.indexOf(ERRO_SEM_PARTES) >= 0;
-        const aviso = esgotou
-          ? 'Alguém acabou de reservar essas partes ao mesmo tempo que você. Se o PIX já foi feito, fique tranquilo: a gente vê pelo extrato e acerta tudo.'
-          : 'Não conseguimos registrar agora, mas fique tranquilo: a gente vê o seu PIX pelo extrato e marca na lista.';
-        return atualizarResumo().then(function () { concluir(item, quantidade, aviso, forma); });
+        return atualizarResumo().then(() => mensagemModal(
+          entrega ? 'Reserva não confirmada' : 'Não conseguimos registrar o aviso',
+          Reservas.erro(entrega, esgotou)));
       });
   }
 
-  function concluir(item, quantidade, aviso, forma, idReserva) {
+  function concluir(forma, idReserva) {
     // Se o PIX já tinha sido lido do e-mail, o aviso foi ligado a ele e já está confirmado.
     const jaConfirmado = typeof idReserva === 'string' && estado.situacao[idReserva] === STATUS_CONFIRMADO;
     const noDia = forma === FORMA_NO_DIA;
-    const titulo = aviso ? 'Muito obrigado!' : 'Pronto!';
-    const subtitulo = aviso
-      ? 'A casa ficou um pouquinho mais completa'
-      : noDia ? 'Anotamos que você vai levar no dia' : 'Seu presente foi registrado';
-    const texto = aviso || (noDia
-      ? 'Você não precisa fazer mais nada. É só levar no almoço. Muito obrigado pelo carinho!'
-      : jaConfirmado
-        ? 'Seu PIX já chegou por aqui e o presente está confirmado. Muito obrigado pelo carinho!'
-        : 'Você não precisa fazer mais nada. Muito obrigado pelo carinho!');
-    const detalhes = !aviso && !noDia && !jaConfirmado
+    estado.modalAtual = null;
+    const titulo = 'Obrigado!';
+    const subtitulo = noDia ? 'Entrega reservada' : jaConfirmado ? 'Pix confirmado' : 'Aviso registrado';
+    const texto = noDia ? 'É só levar no almoço. Até lá!'
+      : jaConfirmado ? 'Seu Pix chegou. Muito obrigado pelo carinho!' : 'Estamos aguardando a confirmação do Pix. Você não precisa fazer mais nada.';
+    const detalhes = !noDia && !jaConfirmado
       ? '<details class="detalhe"><summary>Como a gente confirma o PIX?</summary><p class="dica detalhe-texto">Quando o PIX chega na nossa conta, o presente é confirmado sozinho na lista. Se em 24 horas o PIX não chegar, a reserva é liberada para outra pessoa.</p></details>'
       : '';
     $('#modal-corpo').innerHTML =
@@ -622,6 +660,7 @@
       + '<h2 id="modal-titulo">' + esc(subtitulo) + '</h2>'
       + '<p class="texto-calmo">' + esc(texto) + '</p></div>'
       + detalhes
+      + '<button class="link-botao" data-recado>Deixar um recado</button>'
       + '<button type="button" class="botao" data-fechar>Voltar pra lista</button>'
       + (typeof idReserva === 'string' && idReserva && !jaConfirmado
         ? '<button type="button" class="link-botao centro" data-cancelar="' + esc(idReserva) + '">Mudou de ideia? Cancelar</button>'
@@ -637,26 +676,29 @@
 
   function nomeDaReserva(r) {
     const item = itemPorId(r.itemId);
-    return item ? item.nome : 'sua contribuição livre';
+    if (r.itemId) return item ? item.nome : 'Presente fora do catálogo';
+    return r.forma === FORMA_NO_DIA ? 'Dinheiro no almoço' : 'Pix livre';
   }
 
   function mensagemModal(titulo, texto) {
+    estado.modalAtual = null;
     $('#modal-corpo').innerHTML =
       '<button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>'
       + '<h2 id="modal-titulo">' + esc(titulo) + '</h2>'
       + '<p class="dica">' + esc(texto) + '</p>'
-      + '<button type="button" class="botao" data-fechar>Voltar pra lista</button>';
+      + '<button type="button" class="botao" data-fechar>Fechar</button>';
     abrirModal();
   }
 
   /** Caminho "Mandar um PIX de qualquer valor": botões de valor prontos e um campo para outro valor. */
-  function escolherValor() {
+  function escolherValor(dinheiro = false) {
+    const seguir = valor => dinheiro ? confirmarEntrega(null, valor) : presentear(null, valor);
     esconderLembrete();
     $('#modal-corpo').innerHTML =
       '<button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>'
-      + '<p class="item-comodo">PIX de qualquer valor</p>'
-      + '<h2 id="modal-titulo">Quanto você quer mandar?</h2>'
-      + '<p class="dica">Toque num valor ou escreva outro. A gente usa no que ainda faltar na casa.</p>'
+      + '<p class="item-comodo">' + (dinheiro ? 'Dinheiro no almoço' : 'Pix livre') + '</p>'
+      + '<h2 id="modal-titulo">Com quanto quer contribuir?</h2>'
+      + '<p class="dica">Escolha ou digite um valor em reais, sem centavos.</p>'
       + '<div class="valores">' + VALORES_SUGERIDOS.map(function (v) {
         return '<button type="button" class="botao fantasma valor-pronto" data-valor="' + v + '">' + formatar(v) + '</button>';
       }).join('') + '</div>'
@@ -664,45 +706,69 @@
       + '<div class="livre-linha"><span class="moeda">R$</span><input id="valor-modal" type="number" inputmode="decimal" min="' + VALOR_MINIMO_LIVRE + '" step="1" placeholder="Ex.: 80">'
       + '<button type="submit" class="botao">Continuar</button></div>'
       + '<p class="erro" id="erro-valor" role="alert"></p></form>'
-      + ajudaModal();
+      + ajudaModal(dinheiro ? AJUDA_ENTREGA : null);
     abrirModal();
     $('#modal-corpo').querySelectorAll('[data-valor]').forEach(function (b) {
-      b.addEventListener('click', function () { presentear(null, Number(b.dataset.valor)); });
+      b.addEventListener('click', function () { seguir(Number(b.dataset.valor)); });
     });
     $('#form-valor').addEventListener('submit', function (e) {
       e.preventDefault();
-      const valor = lerValorDigitado($('#valor-modal').value);
+      const valor = Valores.ler($('#valor-modal').value);
       if (!(valor >= VALOR_MINIMO_LIVRE)) {
-        $('#erro-valor').textContent = 'Digite um valor a partir de R$ ' + VALOR_MINIMO_LIVRE + '.';
+        $('#erro-valor').textContent = 'Use reais inteiros entre R$ 1 e R$ 100.000.';
         return;
       }
-      presentear(null, valor);
+      seguir(valor);
     });
   }
 
-  /** Caminho "Levar o presente no dia": explica que não precisa de PIX. */
-  function explicarNoDia() {
-    esconderLembrete();
-    $('#modal-corpo').innerHTML =
-      '<button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>'
-      + '<h2 id="modal-titulo">Que ótimo! Pode levar no dia</h2>'
-      + '<p>Se for um presente da lista, escolha ele e, em <strong>Mais opções</strong>, toque em <strong>Vou levar no dia</strong>. Assim ninguém dá o mesmo.</p>'
-      + '<p>Se for outra coisa ou dinheiro, não precisa avisar nada: é só levar no almoço.</p>'
-      + '<div class="acoes"><button type="button" class="botao fantasma" data-fechar>Fechar</button>'
-      + '<button type="button" class="botao" data-ver-lista>Ver a lista</button></div>'
-      + ajudaModal();
+  const AJUDA_ENTREGA = 'Oi! Posso tirar uma dúvida sobre levar o presente no almoço?';
+
+  function opcoes(titulo, corpo, ajuda) {
+    estado.modalAtual = null;
+    $('#modal-corpo').innerHTML = '<button class="fechar" data-fechar aria-label="Fechar">×</button>'
+      + '<h2 id="modal-titulo">' + esc(titulo) + '</h2>' + corpo + ajudaModal(ajuda);
     abrirModal();
-    $('#modal-corpo [data-ver-lista]').addEventListener('click', irParaLista);
   }
 
-  function irParaLista() {
-    fecharModal();
-    $('#lista').scrollIntoView({ block: 'start' });
+  function escolherEntrega() {
+    opcoes('O que você vai levar?',
+      '<button class="botao" id="produto">Um presente da lista</button>'
+      + '<button class="botao fantasma" id="dinheiro">Dinheiro no almoço</button>'
+      + '<p>Se preferir levar outra coisa, não precisa reservar.</p>', AJUDA_ENTREGA);
+    $('#produto').onclick = () => { fecharModal(); listar(true); };
+    $('#dinheiro').onclick = () => escolherValor(true);
   }
 
-  /** Converte o texto digitado ("80", "80,50") em reais inteiros. */
-  function lerValorDigitado(texto) {
-    return Math.round(parseFloat(String(texto).replace(',', '.')));
+  function confirmarEntrega(item, valor) {
+    if (!Reservas.disponivel(estado) || (item && !Reservas.integral(item))) {
+      mensagemModal('Reserva indisponível', 'Confira a lista antes de comprar.');
+      return;
+    }
+    opcoes(item ? item.nome : 'Dinheiro no almoço',
+      '<p>' + (item ? 'Você vai levar o produto inteiro. Valor de referência' : 'Você vai levar em dinheiro')
+      + ' · ' + moeda.format(valor) + '</p><label class="campo-nome">Seu nome<input id="nome-entrega" maxlength="' + TAMANHO_MAXIMO_NOME + '" autocomplete="name" value="' + esc(lerNome()) + '"></label>'
+      + '<button class="botao" id="reservar">Confirmar reserva</button>', AJUDA_ENTREGA);
+    $('#reservar').onclick = e => avisarPix(item, item ? item.cotas : 1, valor, $('#nome-entrega').value.trim(), e.currentTarget, FORMA_NO_DIA);
+  }
+
+  function escolherForma(item) {
+    if ($('#modo').value === 'entrega') return confirmarEntrega(item, item.valor);
+    if (!Reservas.integral(item)) return presentear(item);
+    opcoes(item.nome, '<p>Como você quer presentear?</p><button class="botao" id="por-pix">Contribuir por Pix</button>'
+      + '<button class="botao fantasma" id="por-produto">Comprar e levar o produto</button>', 'Oi! Tenho uma dúvida sobre um presente.');
+    $('#por-pix').onclick = () => presentear(item, null, $('#base').value === 'inteiro' ? item.cotas : 1);
+    $('#por-produto').onclick = () => confirmarEntrega(item, item.valor);
+  }
+
+  function listar(entrega) {
+    $('#filtros').reset();
+    if (entrega) {
+      $('#modo').value = 'entrega';
+      $('#ordem').value = 'todos';
+    }
+    renderGrade();
+    $('#lista').scrollIntoView();
   }
 
   /** Pede confirmação e cancela a reserva deste navegador. */
@@ -710,7 +776,7 @@
     const r = estado.minhas.find(function (x) { return x.id === id; });
     if (!r) return;
     const aviso = r.forma === FORMA_NO_DIA
-      ? 'As partes voltam a ficar livres para outras pessoas.'
+      ? (r.itemId ? 'O presente volta a ficar disponível para outras pessoas.' : 'Vamos retirar o aviso de entrega em dinheiro.')
       : 'As partes voltam a ficar livres para outras pessoas. Se você já fez o PIX, não precisa cancelar: a gente confirma assim que ele cair.';
     $('#modal-corpo').innerHTML =
       '<button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>'
@@ -728,7 +794,7 @@
         if (cancelou === true) {
           removerMinha(id);
           return atualizarResumo().then(function () {
-            mensagemModal('Reserva cancelada', 'Tudo certo, as partes voltaram para a lista. Se quiser, é só escolher outro presente.');
+            mensagemModal('Reserva cancelada', 'Tudo certo! Se quiser, você pode escolher outro presente.');
           });
         }
         return atualizarResumo().then(function () {
@@ -741,17 +807,6 @@
   }
 
   /** Contribuições livres avisadas neste navegador (aparecem no cartão "qualquer valor"). */
-  function renderMinhasLivres() {
-    const alvo = $('#minhas-livres');
-    const livres = estado.minhas.filter(function (r) { return !r.itemId; });
-    alvo.innerHTML = livres.map(function (r) {
-      return estado.situacao[r.id] === STATUS_CONFIRMADO
-        ? '<p class="selo">Sua contribuição de ' + esc(moeda.format(r.valor || 0)) + ' foi confirmada. Obrigado!</p>'
-        : '<div class="minha"><p>Você avisou uma contribuição de ' + esc(moeda.format(r.valor || 0)) + '</p>'
-          + '<button type="button" class="link-botao" data-cancelar="' + esc(r.id) + '">Mudei de ideia</button></div>';
-    }).join('');
-  }
-
   /** Fatia de pizza para o confete. */
   function desenharPizza(ctx) {
     ctx.beginPath();
@@ -833,19 +888,38 @@
   /* ---------- Eventos ---------- */
 
   function ligarEventos() {
+    $('#filtros').onchange = e => {
+      if (e.target.id === 'modo') $('#base').value = 'parte';
+      if (e.target.id !== 'ordem' && $('#ordem').value === 'comodo') $('#ordem').value = 'valor';
+      renderGrade();
+    };
+    $('#limpar').onclick = () => listar(false);
+    $('#zoom').onclick = e => {
+      const grande = $('#planta').classList.toggle('ampliada');
+      e.target.setAttribute('aria-pressed', String(grande));
+      e.target.textContent = grande ? 'Reduzir planta' : 'Ampliar planta';
+    };
+    if (Presenca.respondeu) $('#confirmar').textContent = 'Atualizar presença';
+    $('#confirmar').onclick = () => Presenca.abrir(opcoes, mensagemModal, Api);
+    $('#escrever').onclick = () => Recados.abrir(opcoes, mensagemModal, Api);
+    Recados.listar($('#recados'), Api);
+    $('#modal').addEventListener('click', e => {
+      if (e.target.closest('[data-recado]')) Recados.abrir(opcoes, mensagemModal, Api);
+    });
+    $('#recarregar').onclick = () => location.reload();
     $('#grade').addEventListener('click', function (e) {
       const cabeca = e.target.closest('[data-abrir]');
       if (cabeca) { abrirComodo(cabeca.dataset.abrir, true, false); return; }
       const botao = e.target.closest('[data-presentear]');
       if (!botao) return;
       const item = estado.dados.presentes.find(function (p) { return p.id === botao.dataset.presentear; });
-      if (item) presentear(item);
+      if (item) escolherForma(item);
     });
 
     $('#modal').addEventListener('click', function (e) {
       if (e.target.closest('[data-fechar]') || e.target === $('#modal')) fecharModal();
     });
-    $('#modal').addEventListener('close', function () { setTimeout(mostrarLembrete, 0); });
+    $('#modal').addEventListener('close', function () { estado.modalAtual = null; setTimeout(mostrarLembrete, 0); });
 
     document.addEventListener('click', function (e) {
       const alvo = e.target.closest('[data-cancelar]');
@@ -861,12 +935,14 @@
       esconderLembrete();
       $('#modal-corpo').innerHTML = '<p class="dica" style="padding:24px 0;text-align:center">Registrando…</p>';
       abrirModal();
+      if (p.itemId && !itemPorId(p.itemId)) return mensagemModal('Item indisponível', 'Se você pagou, não repita o Pix. Vamos conferir pelo extrato.');
       avisarPix(itemPorId(p.itemId), p.quantidade, p.total, lerNome(), null, FORMA_PIX);
     });
     $('#lembrete-ver').addEventListener('click', function () {
       const p = lerPendente();
       if (!p) { esconderLembrete(); return; }
       const item = itemPorId(p.itemId);
+      if (p.itemId && !item) return mensagemModal('Item indisponível', 'Confira sua contribuição com a gente antes de fazer outro Pix.');
       presentear(item, item ? null : p.valorLivre, p.quantidade);
     });
     $('#lembrete-fechar').addEventListener('click', limparPendente);
@@ -874,9 +950,10 @@
     $('#caminhos').addEventListener('click', function (e) {
       const b = e.target.closest('[data-caminho]');
       if (!b) return;
-      if (b.dataset.caminho === 'lista') { $('#lista').scrollIntoView({ block: 'start' }); return; }
+      if (b.dataset.caminho === 'lista') return listar(false);
       if (listaEncerrada()) { mensagemModal('A lista foi encerrada', 'Muito obrigado pelo carinho! Se quiser, ainda pode levar um presente no dia.'); return; }
-      if (b.dataset.caminho === 'valor') escolherValor(); else explicarNoDia();
+      if (!Reservas.disponivel(estado)) return mensagemModal('Só consulta por enquanto', 'Atualize a página para verificar a disponibilidade.');
+      if (b.dataset.caminho === 'valor') escolherValor(); else escolherEntrega();
     });
 
   }
@@ -923,9 +1000,11 @@
     return Api.configuracao().then(function (linhas) {
       if (Array.isArray(linhas) && linhas[0]) estado.config = linhas[0];
       Ajuda.ligar(estado.config && estado.config.whatsapp);
+      const local = Ajuda.link(estado.config && estado.config.whatsapp, 'Oi! Pode me passar a localização do almoço?');
+      if (local) { $('#local').hidden = false; $('#local').href = local; }
       renderEvento();
       if (estado.dados) renderGrade();
-    }, function () { /* sem banco: sem data e lista aberta */ });
+    }, function () { estado.config = null; renderGrade(); });
   }
 
   function carregarMural() {
@@ -939,9 +1018,10 @@
     estado.dados = dados;
     $('#casal').textContent = dados.casal.nomes;
     estado.planta = Planta.criar($('#planta'), {
-      aoSelecionar: function (id) { abrirComodo(id, true, true); }
+      aoSelecionar: function (id) { $('#filtros').reset(); abrirComodo(id, true, true); }
     });
     estado.dados.presentes.forEach(function (p) { p.reservadas = 0; });
+    estado.filtrados = dados.presentes;
     estado.aberto = comodoInicial();
     estado.planta.destacar(estado.aberto);
     renderGrade();
@@ -986,7 +1066,10 @@
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (dados) {
       return Api.catalogo().then(function (linhas) {
-        if (Array.isArray(linhas) && linhas.length) dados.presentes = itensDoBanco(linhas);
+        if (Array.isArray(linhas)) {
+          dados.presentes = itensDoBanco(linhas);
+          estado.catalogoOk = true;
+        }
         return dados;
       }, function () { return dados; });
     })

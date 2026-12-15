@@ -243,7 +243,7 @@
         COMODOS.forEach(function (c, i) {
           const p = Math.min(PERCENTUAL_MAXIMO, Math.max(0, progresso[c.id] || 0));
           animarPiso(svg.querySelector('#prog-' + i + ' rect'), c.caixa, p / PERCENTUAL_MAXIMO);
-          svg.querySelector('.rotulo[data-i="' + i + '"] text').textContent = c.nome + ' · ' + Math.round(p) + '%';
+          svg.querySelector('.rotulo[data-i="' + i + '"] text').textContent = c.nome + (p >= PERCENTUAL_MAXIMO ? ' ✓' : '');
           svg.querySelector('.comodo[data-i="' + i + '"]').setAttribute('aria-label', (nomes[c.id] || c.nome) + ', ' + Math.round(p) + '% presenteado');
         });
         medirRotulos();
