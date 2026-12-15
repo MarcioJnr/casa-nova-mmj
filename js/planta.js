@@ -183,6 +183,9 @@
       timerFala = setTimeout(function () { fala.classList.remove('visivel'); }, DURACAO_FALA_MS);
     }
 
+    // Falas trocadas por encontro (ex.: na noite de pizza, a cozinha fala de pizza).
+    let falasTrocadas = {};
+
     function irPara(idComodo) {
       const c = COMODOS.find(function (x) { return x.id === idComodo && x.destino; });
       const destino = c ? c.destino : DESTINO_PADRAO;
@@ -194,7 +197,7 @@
         clearTimeout(timerAndar);
         timerAndar = setTimeout(function () { mascotes.classList.remove('andando'); }, 1200);
       }
-      falar(c ? c.fala : (FALAS_EXTRAS[idComodo] || FALAS_EXTRAS.todos));
+      falar(falasTrocadas[idComodo] || (c ? c.fala : (FALAS_EXTRAS[idComodo] || FALAS_EXTRAS.todos)));
     }
 
     function ligarBotao(elemento, acao) {
@@ -239,6 +242,8 @@
     observador.observe(svg);
 
     return {
+      /** Troca a fala de alguns cômodos: { cozinha: 'Forno ligado!' }. */
+      definirFalas: function (falas) { falasTrocadas = Object.assign({}, falas); },
       /** Pinta os pisos (0 a 100), atualiza rótulos e mostra os móveis já presenteados. */
       atualizar: function (progresso, nomes, estadoItens) {
         COMODOS.forEach(function (c, i) {

@@ -42,6 +42,11 @@
   const TEMPO_FEEDBACK_COPIA_MS = 1800;
   const VALORES_SUGERIDOS = [30, 50, 100, 200];
   const VALOR_MINIMO_LIVRE = 1;
+  // Falas dos mascotes por encontro (código do link). Sem entrada, valem as falas padrão.
+  const FALAS_POR_ENCONTRO = {
+    p: { boasVindas: 'Hora da pizza!', comodos: { cozinha: 'Forno ligado, pizza saindo!', sala: 'Pizza no sofá, pode?' } }
+  };
+  const BOAS_VINDAS_PADRAO = 'Bem-vindos!';
   const MENSAGEM_AJUDA_PIX = 'Oi! Estou tentando dar um presente pela lista da casa nova e queria uma ajuda com o PIX.';
 
   const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -989,6 +994,15 @@
     setTimeout(function () { URL.revokeObjectURL(link.href); link.remove(); }, 1000);
   }
 
+  function falasDoEncontro() {
+    return (estado.evento && FALAS_POR_ENCONTRO[estado.evento.codigo]) || {};
+  }
+
+  /** Aplica as falas do encontro na planta (o encontro e a planta carregam em paralelo). */
+  function aplicarFalasDoEncontro() {
+    if (estado.planta) estado.planta.definirFalas(falasDoEncontro().comodos || {});
+  }
+
   /** Busca o encontro do link (…/?s, …/?d, …/?p). Sem código ou sem rede, fica só a lista. */
   function carregarEvento() {
     const codigo = Convite.codigo(location.search);
@@ -997,6 +1011,7 @@
       estado.evento = Array.isArray(linhas) && linhas[0] ? linhas[0] : null;
       renderEvento();
       ligarAjuda();
+      aplicarFalasDoEncontro();
     }, function () { estado.evento = null; renderEvento(); });
   }
 
@@ -1033,7 +1048,8 @@
     estado.aberto = comodoInicial();
     estado.planta.destacar(estado.aberto);
     renderGrade();
-    setTimeout(function () { estado.planta.falar('Bem-vindos!'); }, 900);
+    aplicarFalasDoEncontro();
+    setTimeout(function () { estado.planta.falar(falasDoEncontro().boasVindas || BOAS_VINDAS_PADRAO); }, 900);
     // Pequeno atraso para a planta "encher" com animação depois de desenhada.
     // O resumo do banco chega em seguida; sem ele, vale o JSON.
     atualizarResumo().then(function () {
