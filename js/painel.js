@@ -18,6 +18,7 @@
   const MS_POR_HORA = 3600000;
   const DDI_BRASIL = '55';
   const TAMANHO_MAXIMO_SEM_DDI = 11;
+  const TAMANHO_MAXIMO_CONTATO = 40;
   const PADRAO_WHATSAPP = /^[0-9]{12,13}$/;
   const SEM_ENCONTRO = 'sem';
   const TEMPO_AVISO_COPIA_MS = 1800;
@@ -548,6 +549,10 @@
       const caixa = el('label', 'caixa');
       caixa.append(confirmada, ' Data confirmada (mostra "Salvar na agenda")');
       form.append(caixa);
+      const contato = el('input'); contato.type = 'text'; contato.maxLength = TAMANHO_MAXIMO_CONTATO; contato.value = e.contato_nome || ''; contato.placeholder = 'Márcio';
+      const zap = el('input'); zap.type = 'tel'; zap.inputMode = 'numeric'; zap.placeholder = 'Vazio = WhatsApp geral';
+      zap.value = e.contato_whatsapp ? String(e.contato_whatsapp).slice(DDI_BRASIL.length) : '';
+      form.append(campo('Quem atende no WhatsApp', contato), campo('WhatsApp deste encontro', zap, '(com DDD)'));
       const link = linkEncontro(e.codigo);
       const linha = el('p', 'link-encontro');
       linha.append(el('code', '', link), botao('Copiar link', 'fantasma', async ev => {
@@ -567,7 +572,10 @@
         if (limite && limite.value && !(Number.isInteger(valorLimite) && valorLimite >= 1)) {
           status.textContent = 'O limite precisa ser um número inteiro.'; status.classList.add('erro-msg'); return;
         }
-        const mudancas = { data: data.value, horario: hora.value ? hora.value.slice(0, 5) : null, data_confirmada: confirmada.checked };
+        const numero = normalizarWhatsapp(zap.value);
+        if (numero === '') { status.textContent = 'Confira o WhatsApp: DDD e número, só com dígitos.'; status.classList.add('erro-msg'); return; }
+        const mudancas = { data: data.value, horario: hora.value ? hora.value.slice(0, 5) : null, data_confirmada: confirmada.checked,
+          contato_nome: contato.value.trim() || null, contato_whatsapp: numero };
         if (limite) mudancas.limite_pessoas = valorLimite;
         const { error: erro } = await sb.from('eventos').update(mudancas).eq('codigo', e.codigo);
         status.classList.toggle('erro-msg', !!erro);

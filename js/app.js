@@ -448,9 +448,30 @@
     + '<li>Confirme e volte aqui para tocar em <strong>Fiz o PIX</strong>. Se esquecer, tudo bem.</li></ol>';
 
   /** Link de ajuda no WhatsApp dentro do modal (só quando há número no banco). */
+  /**
+   * Quem atende o WhatsApp de ajuda: o contato do encontro do link (ex.: Maísa no sábado)
+   * ou, sem ele, o número geral da configuração.
+   * @returns {{ numero: string, nome: string }}
+   */
+  function contatoAjuda() {
+    const e = estado.evento;
+    const geral = estado.config && estado.config.whatsapp;
+    return {
+      numero: (e && e.contato_whatsapp) || geral || '',
+      // O nome só vale junto do número do encontro; sem ele, o número geral é o do Márcio.
+      nome: (e && e.contato_whatsapp && e.contato_nome) || ''
+    };
+  }
+
+  function ligarAjuda() {
+    const c = contatoAjuda();
+    Ajuda.ligar(c.numero, c.nome);
+  }
+
   function ajudaModal(mensagem) {
-    const url = Ajuda.link(estado.config && estado.config.whatsapp, mensagem || MENSAGEM_AJUDA_PIX);
-    return url ? '<a class="link-ajuda centro" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Precisa de ajuda? Fale com o Márcio no WhatsApp</a>' : '';
+    const c = contatoAjuda();
+    const url = Ajuda.link(c.numero, mensagem || MENSAGEM_AJUDA_PIX);
+    return url ? '<a class="link-ajuda centro" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Precisa de ajuda? ' + esc(Ajuda.rotulo(c.nome)) + '</a>' : '';
   }
 
   const PASSOS_COMPUTADOR =
@@ -975,6 +996,7 @@
     return Api.evento(codigo).then(function (linhas) {
       estado.evento = Array.isArray(linhas) && linhas[0] ? linhas[0] : null;
       renderEvento();
+      ligarAjuda();
     }, function () { estado.evento = null; renderEvento(); });
   }
 
@@ -987,7 +1009,7 @@
   function carregarConfig() {
     return Api.configuracao().then(function (linhas) {
       if (Array.isArray(linhas) && linhas[0]) estado.config = linhas[0];
-      Ajuda.ligar(estado.config && estado.config.whatsapp);
+      ligarAjuda();
       renderEvento();
       if (estado.dados) renderGrade();
     }, function () { estado.config = null; renderGrade(); });

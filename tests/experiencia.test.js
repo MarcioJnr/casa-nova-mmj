@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 global.window = global;
-for (const modulo of ['valores','reservas','catalogo','meus-presentes','convite']) require('../js/' + modulo);
+for (const modulo of ['valores','reservas','catalogo','meus-presentes','convite','ajuda']) require('../js/' + modulo);
 const tapete = { id: 'tapete', valor: 300, cotas: 6, cotasPresenteadas: 0, reservadas: 0 };
 const iniciado = { ...tapete, id: 'outro', reservadas: 1 };
 const saldo = item => item.cotas - item.reservadas - item.cotasPresenteadas;
@@ -61,4 +61,11 @@ test('data prevista avisa que pode mudar; confirmada não', () => {
   assert.equal(prevista.data, 'Data prevista: sábado, 13 de fevereiro de 2027 · 12h');
   assert.match(prevista.aviso, /pode mudar/);
   assert.deepEqual(Convite.textos({ data_confirmada: true }, descrever), { data: 'Sábado, 13 de fevereiro de 2027 · 12h', aviso: '' });
+});
+test('ajuda fala com quem atende o encontro', () => {
+  assert.equal(Ajuda.rotulo('Maísa'), 'Fale com a Maísa no WhatsApp');
+  assert.equal(Ajuda.rotulo('Márcio'), 'Fale com o Márcio no WhatsApp');
+  assert.equal(Ajuda.rotulo(''), 'Fale com o Márcio no WhatsApp');
+  assert.equal(Ajuda.link('558500000000', 'Oi'), 'https://wa.me/558500000000?text=Oi');
+  assert.equal(Ajuda.link('8500000000'), '');
 });
