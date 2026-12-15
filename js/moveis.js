@@ -28,8 +28,9 @@
     // Suíte: cama de casal e criados-mudos
     '<rect x="90" y="448" width="140" height="164" rx="8" class="f"/><rect x="86" y="604" width="148" height="10" rx="3" class="f3"/>',
     '<rect x="56" y="588" width="26" height="22" rx="4" class="f2"/><rect x="238" y="588" width="26" height="22" rx="4" class="f2"/>',
-    // Escritório: escrivaninha e a cômoda (que já temos)
+    // Escritório: escrivaninha, cadeira e cômoda (que já temos)
     '<rect x="380" y="368" width="92" height="26" rx="4" class="f"/>',
+    '<circle cx="425" cy="422" r="15" class="f"/><rect x="410" y="440" width="30" height="8" rx="4" class="f2"/>',
     '<rect x="640" y="556" width="100" height="56" rx="4" class="f"/><line x1="640" y1="575" x2="740" y2="575" class="fl"/><line x1="640" y1="594" x2="740" y2="594" class="fl"/>',
     // Serviço: tanque e máquina de lavar
     '<rect x="760" y="8" width="42" height="36" rx="5" class="f"/><rect x="767" y="14" width="28" height="22" rx="5" class="f2"/>',
@@ -69,7 +70,6 @@
     'st-travesseiros': '<rect x="102" y="578" width="52" height="22" rx="9" fill="#fff" stroke="#b65c6f" stroke-width="2"/><rect x="166" y="578" width="52" height="22" rx="9" fill="#fff" stroke="#b65c6f" stroke-width="2"/>',
     'st-espelho': '<rect x="351" y="398" width="10" height="96" rx="4" fill="#caf0f8" stroke="#0fa3b1" stroke-width="2"/><line x1="354" y1="408" x2="358" y2="420" stroke="#fff" stroke-width="2"/>',
     // Quarto
-    'qt-cadeira': '<rect x="410" y="440" width="30" height="8" rx="4" fill="#1d3557"/><circle cx="425" cy="422" r="15" fill="#4a6fa5" stroke="#1d3557" stroke-width="2.5"/><circle cx="425" cy="422" r="5" fill="#1d3557"/>',
     'qt-jogocama': '<rect x="524" y="468" width="54" height="124" rx="5" fill="#a0c4ff" stroke="#4a6fa5" stroke-width="1.5"/><rect x="644" y="468" width="54" height="124" rx="5" fill="#ffd6a5" stroke="#f4a261" stroke-width="1.5"/>',
     'qt-luminaria': '<circle cx="460" cy="381" r="8" fill="#ffd166" stroke="#c98a00" stroke-width="1.8"/><circle cx="460" cy="381" r="3" fill="#c98a00"/>',
     'qt-decoracao': '<rect x="492" y="366" width="26" height="18" rx="2" fill="#fff" stroke="#984929" stroke-width="2"/><rect x="524" y="366" width="18" height="24" rx="2" fill="#fff" stroke="#395d4c" stroke-width="2"/><rect x="548" y="366" width="30" height="9" rx="2" fill="#d4a373"/><circle cx="556" cy="371" r="3" fill="#5fa497"/>',

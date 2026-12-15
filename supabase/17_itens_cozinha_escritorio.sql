@@ -1,8 +1,8 @@
 -- =============================================================
 -- Casa nova MMJ: eletros simples na cozinha e itens do escritório.
 -- Códigos novos (41 a 46) para não mexer nos centavos dos PIX antigos.
--- O varal de chão e os jogos de cama solteiro foram arquivados pelo painel
--- (ativo = false), não apagados.
+-- O varal de chão, os jogos de cama solteiro e a cadeira de escritório (o casal
+-- já tem) foram arquivados (ativo = false), não apagados.
 -- =============================================================
 
 -- Conferência antes: os códigos 41 a 46 precisam estar livres.
