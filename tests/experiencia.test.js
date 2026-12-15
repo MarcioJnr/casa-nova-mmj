@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 global.window = global;
-for (const modulo of ['valores','reservas','catalogo','meus-presentes']) require('../js/' + modulo);
+for (const modulo of ['valores','reservas','catalogo','meus-presentes','convite']) require('../js/' + modulo);
 const tapete = { id: 'tapete', valor: 300, cotas: 6, cotasPresenteadas: 0, reservadas: 0 };
 const iniciado = { ...tapete, id: 'outro', reservadas: 1 };
 const saldo = item => item.cotas - item.reservadas - item.cotasPresenteadas;
@@ -48,4 +48,17 @@ test('histórico não oferece cancelamento de confirmação', () => {
   MeusPresentes.render(alvo, { minhas: [{id:'a',valor:50}], situacao: { a:'confirmado' } }, () => 'Teste', {format:String}, String);
   assert.match(area.innerHTML, /Confirmado/);
   assert.doesNotMatch(area.innerHTML, /cancelar/i);
+});
+test('convite lê o código do encontro no link', () => {
+  assert.equal(Convite.codigo('?s'), 's');
+  assert.equal(Convite.codigo('?e=d'), 'd');
+  assert.equal(Convite.codigo('?p&fbclid=abc'), 'p');
+  for (const busca of ['', '?', '?sab', '?S', '?e=zz', '?x=1']) assert.equal(Convite.codigo(busca), null);
+});
+test('data prevista avisa que pode mudar; confirmada não', () => {
+  const descrever = () => 'Sábado, 13 de fevereiro de 2027 · 12h';
+  const prevista = Convite.textos({ data: '2027-02-13', horario: '12:00', data_confirmada: false }, descrever);
+  assert.equal(prevista.data, 'Data prevista: sábado, 13 de fevereiro de 2027 · 12h');
+  assert.match(prevista.aviso, /pode mudar/);
+  assert.deepEqual(Convite.textos({ data_confirmada: true }, descrever), { data: 'Sábado, 13 de fevereiro de 2027 · 12h', aviso: '' });
 });

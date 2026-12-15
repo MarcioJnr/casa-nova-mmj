@@ -111,3 +111,18 @@ main .miolo > * + *, #app > * + * { margin-top: 20px; }
 #moderacao article { margin: 12px 0; }
 #t-recados, #t-convidados { margin: 24px 0 12px; }
 #resultados > * { flex-wrap: wrap; }
+
+/* Encontros e presenças por encontro */
+.encontros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; margin-top: 12px; }
+.encontro.grade-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-top: 0; padding: 14px; border: 1px solid var(--linha); border-radius: 14px; background: var(--bg); }
+.encontro h3, .encontro .dica, .encontro .link-encontro, .encontro .mensagem { grid-column: 1 / -1; margin: 0; }
+.encontro label:first-of-type, .encontro label:last-of-type { grid-column: auto; }
+.link-encontro { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.link-encontro code { padding: 6px 8px; border-radius: 8px; background: var(--suave); font-size: 14px; overflow-wrap: anywhere; }
+.presenca-grupo { display: grid; gap: 4px; padding: 12px 14px; margin-top: 10px; border-radius: 12px; border: 1px solid var(--linha); }
+.presenca-grupo h3 { margin: 0 0 2px; font-size: 17px; }
+.presenca-grupo p { margin: 0; }
+.presenca-grupo.lotado { border-color: #b23a3a; }
+.presenca-grupo .alerta { color: #b23a3a; font-weight: 700; }
+.encontro .caixa { grid-column: 1 / -1; }
+.encontro .caixa input { flex: none; width: 22px; height: 22px; min-height: 0; padding: 0; }

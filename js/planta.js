@@ -117,7 +117,8 @@
     const reduzido = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const inicio = performance.now();
     function passo(agora) {
-      const t = reduzido ? 1 : Math.min(1, (agora - inicio) / DURACAO_PISO_MS);
+      // O primeiro quadro pode chegar com horário anterior ao início; sem o limite, a altura fica negativa.
+      const t = reduzido ? 1 : Math.min(1, Math.max(0, (agora - inicio) / DURACAO_PISO_MS));
       const suave = 1 - Math.pow(1 - t, 3);
       const h = inicioAltura + (fimAltura - inicioAltura) * suave;
       rect.setAttribute('height', h);

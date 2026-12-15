@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/estilo.css?v=3fb0b113">
-  <link rel="stylesheet" href="css/painel.css?v=57a9adfa">
+  <link rel="stylesheet" href="css/estilo.css?v=91109d49">
+  <link rel="stylesheet" href="css/painel.css?v=a00f6ed3">
 </head>
 <body>
   <header class="band painel-topo">
@@ -57,7 +57,7 @@
           <a href="#t-entregas">Entregas</a><a href="#t-convidados">Presenças</a>
           <a href="#t-recados">Recados</a><a href="#t-itens">Presentes</a>
           <a href="#t-agradecimentos">Agradecimentos</a><a href="#t-fotos">Fotos</a>
-          <a href="#t-evento">Configurações</a><a href="./" target="_blank" rel="noopener">Ver convite ↗</a>
+          <a href="#t-encontros">Encontros</a><a href="#t-evento">Configurações</a><a href="./" target="_blank" rel="noopener">Ver convite ↗</a>
         </nav>
         <section class="cartao" aria-labelledby="t-conferir">
           <h2 id="t-conferir">Conferir um PIX</h2>
@@ -95,12 +95,12 @@
         </section>
 
         <section class="cartao">
-          <h2 id="t-entregas">Entregas no almoço (<span id="n-entregas">0</span>)</h2>
+          <h2 id="t-entregas">Entregas no dia (<span id="n-entregas">0</span>)</h2>
           <div id="entregas" class="lista-contrib"></div>
         </section>
         <section class="cartao">
           <button class="botao fantasma" id="reler">Atualizar convidados e recados</button>
-          <h2 id="t-convidados">Presenças</h2><div id="convidados"></div>
+          <h2 id="t-convidados">Presenças por encontro</h2><div id="convidados"></div>
           <h2 id="t-recados">Recados</h2><div id="moderacao"></div>
         </section>
         <section class="cartao" aria-labelledby="t-lancar">
@@ -116,11 +116,15 @@
           <p class="mensagem" id="msg-lancar" role="status"></p>
         </section>
 
+        <section class="cartao" aria-labelledby="t-encontros">
+          <h2 id="t-encontros">Encontros e links do convite</h2>
+          <p class="dica">Cada grupo recebe o seu link. Enquanto "Data confirmada" estiver desmarcada, o site mostra "Data prevista" e esconde o "Salvar na agenda".</p>
+          <div id="encontros" class="encontros"></div>
+        </section>
+
         <section class="cartao" aria-labelledby="t-evento">
-          <h2 id="t-evento">Almoço e lista</h2>
+          <h2 id="t-evento">Lista e ajuda</h2>
           <form id="form-evento" class="grade-form" novalidate>
-            <label>Data do almoço<input id="evento-data" type="date"></label>
-            <label>Horário <span>(opcional)</span><input id="evento-horario" type="time"></label>
             <label>WhatsApp para ajuda <span>(com DDD, só números)</span><input id="evento-whatsapp" type="tel" inputmode="numeric" placeholder="85 99999-9999"></label>
             <label class="caixa"><input id="evento-encerrada" type="checkbox"> Encerrar a lista (ninguém mais reserva)</label>
             <button type="submit" class="botao">Salvar</button>
@@ -155,9 +159,10 @@
 
         <section class="cartao" aria-labelledby="t-fotos">
           <h2 id="t-fotos">Mural de fotos</h2>
-          <p class="dica">Fotos dos presentes já em uso aparecem no fim do site, em "A casa ficando pronta". Elas são reduzidas antes de enviar.</p>
+          <p class="dica">As fotos aparecem no fim do site, em "A casa ficando pronta", na ordem da data da foto (sem data, vale o dia do envio). Elas são reduzidas antes de enviar.</p>
           <form id="form-foto" class="grade-form" novalidate>
             <label>Foto<input id="foto-arquivo" type="file" accept="image/*"></label>
+            <label>Data da foto <span>(opcional, ordena o mural)</span><input id="foto-data" type="date"></label>
             <label>Legenda <span>(opcional)</span><input id="foto-legenda" type="text" maxlength="120" placeholder="Rede já na varanda"></label>
             <label>Presente <span>(opcional)</span><select id="foto-presente"></select></label>
             <button type="submit" class="botao" id="enviar-foto">Enviar foto</button>
@@ -206,6 +211,6 @@
 
   <script src="js/vendor/supabase.js?v=8596965f"></script>
   <script src="js/config.js?v=e87ea770"></script>
-  <script src="js/painel.js?v=9119e38c"></script>
+  <script src="js/painel.js?v=a26272ac"></script>
 </body>
 </html>

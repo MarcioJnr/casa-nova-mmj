@@ -45,9 +45,11 @@
     enviarRecado: dados => chamar('enviar_recado', dados),
     /** Consulta os itens ativos da lista. */
     catalogo: function () { return chamar('catalogo'); },
+    /** Encontro do link: [{ codigo, titulo, data, horario, data_confirmada, confirmar_presenca }] */
+    evento: function (codigo) { return chamar('evento_publico', { p_codigo: codigo }); },
     /** [{ data_evento, horario, lista_encerrada }] */
     configuracao: function () { return chamar('configuracao_publica'); },
-    /** Fotos do mural: [{ caminho, legenda, presente_id, criado_em }] */
+    /** Fotos do mural: [{ caminho, legenda, presente_id, criado_em, tirada_em }] */
     mural: function () { return chamar('mural'); },
     /** Lista [{ presente_id, confirmadas, reservadas }]. */
     resumo: function () { return chamar('resumo_partes'); },

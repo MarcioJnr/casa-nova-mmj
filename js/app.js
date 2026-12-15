@@ -19,8 +19,7 @@
   const LIMITE_AGUARDANDO_POR_NAVEGADOR = 5;
   const PERCENTUAL_COMPLETO = 100;
   const URL_SITE = 'https://marciojnr.github.io/casa-nova-mmj/';
-  const TITULO_EVENTO = 'Almoço de casa nova da Maísa e do Márcio';
-  const CHAVE_PENDENTE = 'mmj-pix-pendente';
+    const CHAVE_PENDENTE = 'mmj-pix-pendente';
   const VALIDADE_PENDENTE_MS = 6 * 60 * 60 * 1000;
   const LARGURA_CELULAR = 800;
   const FORMA_PIX = 'pix';
@@ -50,7 +49,7 @@
 
   const $ = function (seletor) { return document.querySelector(seletor); };
 
-  const estado = { config: null, dados: null, aberto: null, planta: null, minhas: lerMinhas(), situacao: {}, online: false, catalogoOk: false, pendente: null, modalAtual: null };
+  const estado = { config: null, dados: null, aberto: null, entrega: false, evento: null, planta: null, minhas: lerMinhas(), situacao: {}, online: false, catalogoOk: false, pendente: null, modalAtual: null };
 
   /** Escapa texto vindo do JSON antes de entrar em HTML. */
   function esc(texto) {
@@ -226,7 +225,8 @@
     const falta = restantes(item);
     if (item.cotas <= 1 || falta === 0 || falta === item.cotas) return '';
     const pct = (ocupadas(item) / item.cotas) * PERCENTUAL_TOTAL;
-    return '<div class="falta"><p>' + ocupadas(item) + ' de ' + item.cotas + ' partes escolhidas' + '</p><div class="barrinha"><span style="width:' + pct.toFixed(1) + '%"></span></div></div>';
+    const valorFalta = Math.round(valorCota(item) * falta * CENTAVOS_POR_REAL) / CENTAVOS_POR_REAL;
+    return '<div class="falta"><p>Faltam ' + falta + (falta === 1 ? ' parte' : ' partes') + ' (' + formatar(valorFalta) + ')</p><div class="barrinha"><span style="width:' + pct.toFixed(1) + '%"></span></div></div>';
   }
 
   /** Cartão de um presente (dentro do cômodo aberto). */
@@ -234,12 +234,12 @@
     const falta = restantes(p);
     const completo = falta === 0;
     const minhas = minhasDoItem(p.id);
-    const entrega = $('#modo').value === 'entrega';
-    const parcial = !entrega && $('#base').value !== 'inteiro' && p.cotas > 1 && !completo;
+    const entrega = estado.entrega;
+    const parcial = !entrega && p.cotas > 1 && !completo;
     const ativo = Reservas.disponivel(estado);
     return '<article class="item' + (completo ? ' completo' : '') + '" style="--c:' + corComodo(p.comodo) + '">'
       + '<div class="ilustracao"><svg aria-hidden="true" data-desenho="' + esc(p.id) + '" viewBox="0 0 48 48"><path d="M8 20h32v22H8zM5 13h38v7H5zM24 13v29M24 13Q4 2 14 2Q20 2 24 13Q29 2 34 2Q44 2 24 13" fill="none" stroke="currentColor" stroke-width="2"/></svg>'
-      + '<small>' + esc(nomeComodo(p.comodo)) + '</small></div>'
+      + '</div>'
       + '<h3>' + esc(p.nome) + '</h3>'
       + '<p class="item-desc">' + esc(p.descricao || '') + '</p>'
       + (PADRAO_LINK.test(p.link || '')
@@ -291,27 +291,17 @@
   /** Lista em sanfona: um cômodo aberto por vez, os outros só com o resumo. */
   function renderGrade() {
     if (!estado.dados) return;
-    const entrega = $('#modo').value === 'entrega';
-    $('#base').disabled = entrega;
-    if (entrega) $('#base').value = 'inteiro';
-    const filtro = { entrega, base: $('#base').value, ordem: $('#ordem').value,
-      limite: Number($('#limite').value), disponiveis: $('#disponiveis').checked };
-    estado.filtrados = Catalogo.filtrar(estado.dados.presentes, filtro, restantes);
+    const entrega = estado.entrega;
+    estado.filtrados = Catalogo.filtrar(estado.dados.presentes, { entrega: entrega }, restantes);
+    $('#modo-entrega').hidden = !entrega;
     const consulta = !(estado.catalogoOk && estado.online && estado.config);
     $('#aviso-rede').hidden = !consulta;
     document.querySelectorAll('#caminhos [data-caminho]:not([data-caminho="lista"])').forEach(botao => {
       botao.disabled = consulta || listaEncerrada();
     });
-    $('#criterio').textContent = entrega ? 'Reserve o produto inteiro antes de comprar. Os preços são referências.'
-      : 'Escolha uma parte ou o presente inteiro. No Pix, os centavos identificam o item.';
     MeusPresentes.render($('#minhas'), estado, nomeDaReserva, moeda, esc);
     if (!estado.filtrados.length) {
-      $('#grade').innerHTML = '<p class="vazio">Nenhum presente encontrado. Experimente limpar os filtros.</p>';
-      return;
-    }
-    if (filtro.ordem !== 'comodo') {
-      $('#grade').innerHTML = '<div class="grade-itens">' + estado.filtrados.map(renderItem).join('') + '</div>';
-      Catalogo.ilustrar($('#grade'));
+      $('#grade').innerHTML = '<p class="vazio">' + (entrega ? 'Todos os presentes já foram escolhidos. Se quiser, leve outra coisa ou dinheiro no dia.' : 'Nenhum presente por aqui.') + '</p>';
       return;
     }
     const comodos = comodosDaLista();
@@ -512,13 +502,10 @@
         + '<h2 id="modal-titulo">' + (livre ? 'PIX de qualquer valor' : esc(item.nome)) + '</h2>'
         + (!livre && item.cotas > 1
           ? '<div class="passo" style="--c:' + corComodo(item.comodo) + '"><div><p>Com quanto quer ajudar?</p><p class="dica">Falta ' + formatar(Math.round(cota * maximo * CENTAVOS_POR_REAL) / CENTAVOS_POR_REAL) + '</p></div>'
-            + '<div class="passo-ctrl"><button type="button" data-menos aria-label="Diminuir ' + esc(formatar(cota)) + '"' + (quantidade <= 1 ? ' disabled' : '') + '>−</button>'
-            + '<output aria-live="polite">' + formatar(Math.round(cota * quantidade * CENTAVOS_POR_REAL) / CENTAVOS_POR_REAL) + '</output>'
-            + '<button type="button" data-mais aria-label="Aumentar ' + esc(formatar(cota)) + '"' + (quantidade >= maximo ? ' disabled' : '') + '>+</button></div>'
-            + renderCotasModal(item, quantidade) + '</div>'
+            + renderCotasModal(item, quantidade)
             + '<div class="atalhos">' + Valores.atalhos(maximo).map(n =>
               '<button class="botao fantasma" data-qtd="' + n + '" aria-pressed="' + (n === quantidade) + '">'
-              + (n === maximo ? (n === item.cotas ? 'Inteiro · ' : 'Completar · ') : '') + formatar(n * cota) + '</button>').join('') + '</div>'
+              + (n === maximo ? (n === item.cotas ? 'Inteiro · ' : 'Completar · ') : '') + formatar(n * cota) + '</button>').join('') + '</div></div>'
           : '')
         + '<p class="total"><small>Total do Pix</small> ' + moeda.format(total) + '</p>'
         + '<p class="miudo">Confira o destinatário no banco · <strong>' + esc(estado.dados.pix.nome) + '</strong></p>'
@@ -533,10 +520,6 @@
         + maisOpcoes
         + ajudaModal();
 
-      const menos = $('#modal-corpo [data-menos]');
-      const mais = $('#modal-corpo [data-mais]');
-      if (menos) menos.addEventListener('click', function () { quantidade = Math.max(1, quantidade - 1); montar(); $('#modal-corpo [data-menos]').focus(); });
-      if (mais) mais.addEventListener('click', function () { quantidade = Math.min(maximo, quantidade + 1); montar(); $('#modal-corpo [data-mais]').focus(); });
       $('#modal-corpo').querySelectorAll('[data-copiar]').forEach(function (b) {
         b.addEventListener('click', function (e) {
           salvarPendente(estado.modalAtual);
@@ -649,7 +632,7 @@
     estado.modalAtual = null;
     const titulo = 'Obrigado!';
     const subtitulo = noDia ? 'Entrega reservada' : jaConfirmado ? 'Pix confirmado' : 'Aviso registrado';
-    const texto = noDia ? 'É só levar no almoço. Até lá!'
+    const texto = noDia ? 'É só levar no dia. Até lá!'
       : jaConfirmado ? 'Seu Pix chegou. Muito obrigado pelo carinho!' : 'Estamos aguardando a confirmação do Pix. Você não precisa fazer mais nada.';
     const detalhes = !noDia && !jaConfirmado
       ? '<details class="detalhe"><summary>Como a gente confirma o PIX?</summary><p class="dica detalhe-texto">Quando o PIX chega na nossa conta, o presente é confirmado sozinho na lista. Se em 24 horas o PIX não chegar, a reserva é liberada para outra pessoa.</p></details>'
@@ -677,7 +660,7 @@
   function nomeDaReserva(r) {
     const item = itemPorId(r.itemId);
     if (r.itemId) return item ? item.nome : 'Presente fora do catálogo';
-    return r.forma === FORMA_NO_DIA ? 'Dinheiro no almoço' : 'Pix livre';
+    return r.forma === FORMA_NO_DIA ? 'Dinheiro no dia' : 'Pix livre';
   }
 
   function mensagemModal(titulo, texto) {
@@ -696,7 +679,7 @@
     esconderLembrete();
     $('#modal-corpo').innerHTML =
       '<button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>'
-      + '<p class="item-comodo">' + (dinheiro ? 'Dinheiro no almoço' : 'Pix livre') + '</p>'
+      + '<p class="item-comodo">' + (dinheiro ? 'Dinheiro no dia' : 'Pix livre') + '</p>'
       + '<h2 id="modal-titulo">Com quanto quer contribuir?</h2>'
       + '<p class="dica">Escolha ou digite um valor em reais, sem centavos.</p>'
       + '<div class="valores">' + VALORES_SUGERIDOS.map(function (v) {
@@ -722,7 +705,7 @@
     });
   }
 
-  const AJUDA_ENTREGA = 'Oi! Posso tirar uma dúvida sobre levar o presente no almoço?';
+  const AJUDA_ENTREGA = 'Oi! Posso tirar uma dúvida sobre levar o presente no dia?';
 
   function opcoes(titulo, corpo, ajuda) {
     estado.modalAtual = null;
@@ -745,7 +728,7 @@
       mensagemModal('Reserva indisponível', 'Confira a lista antes de comprar.');
       return;
     }
-    opcoes(item ? item.nome : 'Dinheiro no almoço',
+    opcoes(item ? item.nome : 'Dinheiro no dia',
       '<p>' + (item ? 'Você vai levar o produto inteiro. Valor de referência' : 'Você vai levar em dinheiro')
       + ' · ' + moeda.format(valor) + '</p><label class="campo-nome">Seu nome<input id="nome-entrega" maxlength="' + TAMANHO_MAXIMO_NOME + '" autocomplete="name" value="' + esc(lerNome()) + '"></label>'
       + '<button class="botao" id="reservar">Confirmar reserva</button>', AJUDA_ENTREGA);
@@ -753,20 +736,16 @@
   }
 
   function escolherForma(item) {
-    if ($('#modo').value === 'entrega') return confirmarEntrega(item, item.valor);
+    if (estado.entrega) return confirmarEntrega(item, item.valor);
     if (!Reservas.integral(item)) return presentear(item);
     opcoes(item.nome, '<p>Como você quer presentear?</p><button class="botao" id="por-pix">Contribuir por Pix</button>'
       + '<button class="botao fantasma" id="por-produto">Comprar e levar o produto</button>', 'Oi! Tenho uma dúvida sobre um presente.');
-    $('#por-pix').onclick = () => presentear(item, null, $('#base').value === 'inteiro' ? item.cotas : 1);
+    $('#por-pix').onclick = () => presentear(item, null, 1);
     $('#por-produto').onclick = () => confirmarEntrega(item, item.valor);
   }
 
   function listar(entrega) {
-    $('#filtros').reset();
-    if (entrega) {
-      $('#modo').value = 'entrega';
-      $('#ordem').value = 'todos';
-    }
+    estado.entrega = !!entrega;
     renderGrade();
     $('#lista').scrollIntoView();
   }
@@ -888,19 +867,14 @@
   /* ---------- Eventos ---------- */
 
   function ligarEventos() {
-    $('#filtros').onchange = e => {
-      if (e.target.id === 'modo') $('#base').value = 'parte';
-      if (e.target.id !== 'ordem' && $('#ordem').value === 'comodo') $('#ordem').value = 'valor';
-      renderGrade();
-    };
-    $('#limpar').onclick = () => listar(false);
+    $('#sair-entrega').onclick = () => listar(false);
     $('#zoom').onclick = e => {
       const grande = $('#planta').classList.toggle('ampliada');
       e.target.setAttribute('aria-pressed', String(grande));
       e.target.textContent = grande ? 'Reduzir planta' : 'Ampliar planta';
     };
     if (Presenca.respondeu) $('#confirmar').textContent = 'Atualizar presença';
-    $('#confirmar').onclick = () => Presenca.abrir(opcoes, mensagemModal, Api);
+    $('#confirmar').onclick = () => { if (estado.evento) Presenca.abrir(estado.evento, opcoes, mensagemModal, Api); };
     $('#escrever').onclick = () => Recados.abrir(opcoes, mensagemModal, Api);
     Recados.listar($('#recados'), Api);
     $('#modal').addEventListener('click', e => {
@@ -958,20 +932,30 @@
 
   }
 
-  /* ---------- Data do almoço, agenda, lista encerrada e mural ---------- */
+  /* ---------- Convite do encontro, agenda, lista encerrada e mural ---------- */
 
-  function detalhesAgenda() {
-    return 'Almoço de casa nova da Maísa e do Márcio. Lista de presentes: ' + URL_SITE;
+  function tituloAgenda() {
+    return (estado.evento ? estado.evento.titulo : Convite.TITULO_SEM_CONVITE) + ' da Maísa e do Márcio';
   }
 
+  function detalhesAgenda() {
+    return tituloAgenda() + '. Lista de presentes: ' + URL_SITE;
+  }
+
+  /** Topo do convite: título, data (confirmada ou prevista), agenda e presença, conforme o link. */
   function renderEvento() {
-    const c = estado.config;
-    const temData = !!(c && Evento.partes(c.data_evento));
-    $('#data-evento').hidden = !temData;
-    $('#agenda').hidden = !temData;
+    const e = estado.evento;
+    const temData = !!(e && Evento.partes(e.data));
+    $('#convite').hidden = !temData;
+    $('#monograma-titulo').textContent = e ? e.titulo : Convite.TITULO_SEM_CONVITE;
     if (temData) {
-      $('#data-evento').textContent = Evento.descrever(c.data_evento, c.horario);
-      $('#agenda-salvar').href = Evento.linkGoogle({ data: c.data_evento, horario: c.horario, titulo: TITULO_EVENTO, detalhes: detalhesAgenda() });
+      const t = Convite.textos(e, Evento.descrever);
+      $('#data-evento').textContent = t.data;
+      $('#data-aviso').textContent = t.aviso;
+      $('#data-aviso').hidden = !t.aviso;
+      $('#agenda-salvar').hidden = !e.data_confirmada;
+      $('#agenda-salvar').href = Evento.linkGoogle({ data: e.data, horario: e.horario, titulo: tituloAgenda(), detalhes: detalhesAgenda() });
+      $('#confirmar').hidden = !e.confirmar_presenca;
     }
     const encerrada = listaEncerrada();
     $('#aviso-encerrada').hidden = !encerrada;
@@ -979,15 +963,25 @@
   }
 
   function baixarIcs() {
-    const c = estado.config;
-    if (!c) return;
-    const conteudo = Evento.conteudoIcs({ data: c.data_evento, horario: c.horario, titulo: TITULO_EVENTO, detalhes: detalhesAgenda() });
+    const e = estado.evento;
+    if (!e) return;
+    const conteudo = Evento.conteudoIcs({ data: e.data, horario: e.horario, titulo: tituloAgenda(), detalhes: detalhesAgenda() });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([conteudo], { type: 'text/calendar;charset=utf-8' }));
-    link.download = 'almoco-casa-nova-mmj.ics';
+    link.download = 'casa-nova-mmj.ics';
     document.body.appendChild(link);
     link.click();
     setTimeout(function () { URL.revokeObjectURL(link.href); link.remove(); }, 1000);
+  }
+
+  /** Busca o encontro do link (…/?s, …/?d, …/?p). Sem código ou sem rede, fica só a lista. */
+  function carregarEvento() {
+    const codigo = Convite.codigo(location.search);
+    if (!codigo) { renderEvento(); return Promise.resolve(); }
+    return Api.evento(codigo).then(function (linhas) {
+      estado.evento = Array.isArray(linhas) && linhas[0] ? linhas[0] : null;
+      renderEvento();
+    }, function () { estado.evento = null; renderEvento(); });
   }
 
   /** iPhone, iPad (inclusive o iPad que se apresenta como Mac) ou iPod. */
@@ -1000,8 +994,6 @@
     return Api.configuracao().then(function (linhas) {
       if (Array.isArray(linhas) && linhas[0]) estado.config = linhas[0];
       Ajuda.ligar(estado.config && estado.config.whatsapp);
-      const local = Ajuda.link(estado.config && estado.config.whatsapp, 'Oi! Pode me passar a localização do almoço?');
-      if (local) { $('#local').hidden = false; $('#local').href = local; }
       renderEvento();
       if (estado.dados) renderGrade();
     }, function () { estado.config = null; renderGrade(); });
@@ -1061,6 +1053,7 @@
     baixarIcs();
   });
   carregarConfig();
+  carregarEvento();
   // O JSON traz cômodos, PIX e "já ganhamos" (e a lista de plano B); o catálogo vem do banco.
   fetch(CAMINHO_DADOS, { cache: 'no-store' })
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
