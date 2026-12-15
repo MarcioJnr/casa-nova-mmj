@@ -770,7 +770,7 @@
    */
   function formEdicaoFoto(f) {
     const detalhes = el('details', 'editar-foto');
-    detalhes.appendChild(el('summary', '', 'Editar data e legenda'));
+    detalhes.appendChild(el('summary', '', 'Editar'));
     const form = el('form', 'grade-form');
     form.noValidate = true;
     const data = el('input'); data.type = 'date'; data.value = f.tirada_em || '';

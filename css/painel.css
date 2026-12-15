@@ -12,9 +12,9 @@ main .miolo > * + *, #app > * + * { margin-top: 20px; }
 .mensagem { min-height: 1.4em; margin: 10px 0 0; font-weight: 600; }
 .mensagem.erro-msg { color: #b23a3a; }
 .numeros { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.numeros .cartao { display: grid; gap: 4px; }
-.numeros span { color: var(--ink2); font-size: 15px; }
-.numeros strong { font: 600 30px/1.1 Outfit, sans-serif; white-space: nowrap; }
+.numeros .cartao { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-width: 0; padding: 14px 16px; }
+.numeros span { color: var(--ink2); font-size: 15px; line-height: 1.3; }
+.numeros strong { font: 600 clamp(22px, 5.5vw, 30px)/1.1 Outfit, sans-serif; overflow-wrap: anywhere; }
 .secao-cabeca { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
 .lista-contrib { display: grid; gap: 10px; }
 .lista-contrib .vazio { margin: 0; padding: 18px 0; }
@@ -38,8 +38,6 @@ main .miolo > * + *, #app > * + * { margin-top: 20px; }
 .bloco .lista-contrib { padding: 0 12px 12px; }
 
 @media (max-width: 700px) {
-  .numeros { grid-template-columns: minmax(0, 1fr); }
-  .numeros .cartao { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   .grade-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .grade-form label:first-child, .grade-form label:last-of-type { grid-column: 1 / -1; }
   .contrib { grid-template-columns: minmax(0, 1fr); }
@@ -98,11 +96,11 @@ main .miolo > * + *, #app > * + * { margin-top: 20px; }
 .agradecimento strong { font: 600 18px Outfit, sans-serif; }
 .agradecimento ul { margin: 0; padding-left: 20px; color: var(--ink2); font-size: 15px; }
 .agradecimento .botao { justify-self: start; min-height: 44px; padding: 0 14px; }
-.miniaturas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
-.miniatura { display: grid; gap: 6px; padding: 8px; border-radius: 12px; border: 1px solid var(--linha); background: var(--bg); }
-.miniatura img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: var(--suave); }
-.miniatura p { margin: 0; font-size: 13px; color: var(--ink2); }
-.miniatura .botao { min-height: 40px; padding: 0 10px; }
+.miniaturas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); align-items: start; gap: 14px; margin-top: 12px; }
+.miniatura { display: grid; align-content: start; gap: 10px; min-width: 0; margin: 0; padding: 12px; border-radius: 14px; border: 1px solid var(--linha); background: var(--bg); }
+.miniatura img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 10px; background: var(--suave); }
+.miniatura p { margin: 0; font-size: 15px; color: var(--ink2); overflow-wrap: anywhere; }
+.miniatura .botao { justify-self: start; min-height: 44px; padding: 0 16px; }
 
 .tarefas, .busca { display: flex; flex-wrap: wrap; gap: 10px; margin-block: 18px; }
 .tarefas a { background: var(--card); border: 1px solid var(--linha); border-radius: 12px; color: var(--azul); padding: 10px 14px; font-weight: 700; }
@@ -127,5 +125,14 @@ main .miolo > * + *, #app > * + * { margin-top: 20px; }
 .encontro .caixa { grid-column: 1 / -1; }
 .encontro .caixa input { flex: none; width: 22px; height: 22px; min-height: 0; padding: 0; }
 .editar-foto summary { cursor: pointer; color: var(--azul); font-weight: 700; font-size: 15px; }
-.editar-foto .grade-form { grid-template-columns: minmax(0, 1fr); margin-top: 8px; }
-.editar-foto .grade-form label { grid-column: auto; }
+.editar-foto .grade-form { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 10px; }
+.editar-foto .grade-form label { grid-column: 1 / -1; }
+.editar-foto .grade-form input { width: 100%; min-width: 0; }
+.editar-foto .grade-form .botao { justify-self: start; }
+@media (max-width: 700px) {
+  .miniaturas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .miniatura { padding: 8px; gap: 8px; }
+  .miniatura p, .editar-foto summary { font-size: 14px; }
+  .editar-foto .grade-form input { min-height: 44px; padding: 0 8px; font-size: 15px; }
+  .miniatura .botao { min-height: 40px; padding: 0 12px; font-size: 15px; }
+}
