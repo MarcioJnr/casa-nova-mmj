@@ -643,7 +643,6 @@
       + '<h2 id="modal-titulo">' + esc(subtitulo) + '</h2>'
       + '<p class="texto-calmo">' + esc(texto) + '</p></div>'
       + detalhes
-      + '<button class="link-botao" data-recado>Deixar um recado</button>'
       + '<button type="button" class="botao" data-fechar>Voltar pra lista</button>'
       + (typeof idReserva === 'string' && idReserva && !jaConfirmado
         ? '<button type="button" class="link-botao centro" data-cancelar="' + esc(idReserva) + '">Mudou de ideia? Cancelar</button>'
@@ -875,11 +874,6 @@
     };
     if (Presenca.respondeu) $('#confirmar').textContent = 'Atualizar presença';
     $('#confirmar').onclick = () => { if (estado.evento) Presenca.abrir(estado.evento, opcoes, mensagemModal, Api); };
-    $('#escrever').onclick = () => Recados.abrir(opcoes, mensagemModal, Api);
-    Recados.listar($('#recados'), Api);
-    $('#modal').addEventListener('click', e => {
-      if (e.target.closest('[data-recado]')) Recados.abrir(opcoes, mensagemModal, Api);
-    });
     $('#recarregar').onclick = () => location.reload();
     $('#grade').addEventListener('click', function (e) {
       const cabeca = e.target.closest('[data-abrir]');

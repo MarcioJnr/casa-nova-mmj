@@ -222,9 +222,11 @@ body.lista-encerrada .livre-form, body.lista-encerrada .lembrete { display: none
 .mural { border-top: 1px solid var(--linha); }
 .mural .dica { margin: 6px 0 20px; }
 .fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 14px; }
-.foto { margin: 0; overflow: hidden; border-radius: var(--raio); background: var(--card); border: 1px solid var(--linha); }
-.foto img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--suave); }
-.foto figcaption { padding: 10px 14px; font-size: 17px; color: var(--ink2); }
+.foto { display: flex; flex-direction: column; margin: 0; overflow: hidden; border-radius: var(--raio); background: var(--card); border: 1px solid var(--linha); }
+.foto-abrir { display: block; width: 100%; padding: 0; border: 0; background: var(--suave); cursor: zoom-in; }
+.foto-abrir img { display: block; width: 100%; height: auto; }
+.foto figcaption { padding: 12px 16px 14px; font-size: 17px; line-height: 1.4; color: var(--ink2); }
+.foto figcaption time { display: block; margin-bottom: 2px; font: 600 17px Outfit, sans-serif; color: var(--barro); }
 
 /* Público de todas as idades: letra maior, caminhos simples e ajuda */
 html.letra-grande body { zoom: 1.2; }
@@ -343,10 +345,6 @@ input[type=checkbox] { width: 20px; height: 20px; vertical-align: middle; accent
 .total small { display: block; font: 600 17px Outfit,sans-serif; }
 .conv-form, .conv-form fieldset { display: grid; gap: 14px; border: 0; padding: 0; margin: 0; }
 .conv-form textarea { resize: vertical; }
-.mensagens { background: var(--suave); text-align: center; }
-#recados { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 18px; margin-top: 24px; }
-#recados blockquote { margin: 0; padding: 22px; border-radius: 18px; background: var(--card); font: italic 21px/1.5 Georgia,serif; overflow-wrap: anywhere; }
-#recados footer, .foto time { display: block; font: 600 17px Outfit,sans-serif; margin-top: 12px; color: var(--barro); }
 @media (max-width: 520px) {
   .topo { padding-top: 18px; }
   .topo .monograma { font-size: 14px; }
@@ -373,3 +371,13 @@ input[type=checkbox] { width: 20px; height: 20px; vertical-align: middle; accent
 .modo-entrega { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 16px; padding: 12px 16px; border-radius: 12px; background: var(--suave); }
 .modo-entrega p { margin: 0; }
 .modo-entrega .link-botao { color: var(--azul); font-weight: 700; }
+
+/* Foto do mural em tela cheia */
+dialog.foto-grande { width: min(960px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); padding: 0; overflow: hidden; background: #111; color: #fff; }
+dialog.foto-grande::backdrop { background: rgba(0, 0, 0, .85); }
+.foto-grande img { display: block; width: 100%; max-height: calc(100dvh - 120px); object-fit: contain; background: #111; }
+.foto-grande .fechar { position: absolute; top: 10px; right: 10px; z-index: 1; background: rgba(255, 255, 255, .9); color: #111; }
+.foto-grande-rodape { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; }
+.foto-grande-rodape p { flex: 1; margin: 0; text-align: center; font-size: 17px; }
+.foto-grande-rodape time { display: block; font: 600 17px Outfit, sans-serif; color: #f2c9a8; }
+.seta-foto { flex: none; width: 52px; height: 52px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .15); color: #fff; font-size: 30px; line-height: 1; cursor: pointer; }

@@ -333,16 +333,11 @@
     return e.titulo + ' · ' + semana + ', ' + dia + '/' + mes;
   }
 
-  /** Apenas administradores podem ler respostas e moderar mensagens. */
+  /** Apenas administradores podem ler as respostas de presença. */
   async function carregarConvite() {
-    const [respostas, recados] = await Promise.all([
-      sb.from('presencas').select('nome,adultos,criancas,evento').order('nome'),
-      sb.from('recados').select('id,nome,mensagem,autorizado,aprovado').order('criado_em', { ascending: false })
-    ]);
+    const respostas = await sb.from('presencas').select('nome,adultos,criancas,evento').order('nome');
     const lista = $('#convidados');
-    const mural = $('#moderacao');
     lista.textContent = respostas.error ? 'Não foi possível consultar as presenças.' : '';
-    mural.textContent = recados.error ? 'Não foi possível consultar os recados.' : '';
     if (respostas.data) {
       const contar = (n, tipo) => n + ' ' + tipo + (n === 1 ? '' : 's');
       const pessoas = (adultos, criancas) => contar(adultos, 'adulto') + ' · ' + contar(criancas, 'criança');
@@ -366,20 +361,6 @@
         if (!doGrupo.length) caixa.append(el('p', 'dica', 'Nenhuma resposta ainda.'));
         lista.append(caixa);
       });
-    }
-    if (recados.data && !recados.data.length) mural.textContent = 'Nenhum recado recebido.';
-    for (const r of recados.data || []) {
-      const linha = el('article', 'agradecimento');
-      linha.append(el('p', '', r.nome + ' · ' + r.mensagem));
-      if (!r.autorizado) linha.append(el('strong', '', 'Privado'));
-      else linha.append(botao(r.aprovado ? 'Retirar do site' : 'Publicar no site', 'fantasma', async e => {
-        const alvo = e.currentTarget;
-        alvo.disabled = true;
-        const { error } = await sb.from('recados').update({ aprovado: !r.aprovado }).eq('id', r.id).select('id').single();
-        if (error) { alvo.disabled = false; linha.append(el('p', '', 'Não foi possível salvar.')); return; }
-        await carregarConvite();
-      }));
-      mural.append(linha);
     }
   }
 

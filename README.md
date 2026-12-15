@@ -15,9 +15,8 @@ Antes da publicação, aplique uma vez **[14_experiencia.sql](supabase/14_experi
 - **Lista** — filtre pelo valor mínimo antes dos centavos identificadores ou pelo produto completo. Entrega física exige todas as partes disponíveis.
 - **Convite por link** — cada grupo recebe o link do seu encontro: `…/?s` (almoço de sábado), `…/?d` (almoço de domingo) e `…/?p` (noite de pizza). O topo mostra o título e a data desse encontro; sem código, o site mostra só a lista. Enquanto a data não for marcada como confirmada no painel, aparece "Data prevista" e o "Salvar na agenda" fica escondido. O endereço da casa não fica no site: vai na mensagem do WhatsApp.
 - **Presença** — só nos almoços: "Vou / Não vou" e quantos adultos e crianças, já no encontro do link. Uma chave aleatória guardada no navegador permite mudar a resposta depois. No painel, as respostas aparecem por encontro, com o total e o limite de pessoas de cada dia.
-- **Recados** — privados por padrão. O site exibe apenas os autorizados pelo convidado e publicados pelo casal. Retirar uma mensagem afeta as próximas consultas.
 - **Fotos** — as fotos do mural são públicas. Confira legendas e fotos de teste antes do evento.
-- **Painel** — use os atalhos para filtrar registros, conferir entregas, atualizar convidados e recados, moderar mensagens e marcar agradecimentos. Marcar um agradecimento não envia mensagens.
+- **Painel** — use os atalhos para filtrar registros, conferir entregas, atualizar as presenças e marcar agradecimentos. Marcar um agradecimento não envia mensagens.
 - **Evento** — defina horário e WhatsApp em Almoço e lista. Sem horário, a agenda usa o dia inteiro. A localização é pedida por WhatsApp.
 
 ### Testes locais
@@ -103,14 +102,14 @@ com um botão para confirmar. PIX sem aviso pelo site é lançado em **Lançar u
 | `supabase/11_expirar_reservas.sql` | Reservas de PIX sem pagamento expiram em 24 h (pg_cron a cada 15 min); PIX tardio reaproveita a reserva expirada |
 | `supabase/12_melhorias.sql` | Data/horário e "encerrar lista" editáveis no painel, sinal de vida do script, detalhes do PIX para o aviso por e-mail, limite de 10 reservas aguardando por conexão, mural de fotos (tabela + Storage) |
 | `supabase/13_whatsapp_ajuda.sql` | Número do botão "Precisa de ajuda?" (WhatsApp), guardado só no banco e editável no painel em "Lista e ajuda" |
-| `supabase/14_experiencia.sql` | Entregas integrais, presenças, recados moderados e agradecimentos |
+| `supabase/14_experiencia.sql` | Entregas integrais, presenças e agradecimentos (a tabela de recados ficou no banco, mas o site não usa mais) |
 | `supabase/15_encontros.sql` | Encontros por link (`?s` sábado, `?d` domingo, `?p` noite de pizza), presença ligada ao encontro e data das fotos do mural |
 
 Para montar o banco do zero, rode os scripts em ordem: 01 → 02 → … → 14.
 
 `ferramentas/limpar_testes.sql` apaga reservas e PIX de teste antes de divulgar (confere com SELECT antes).
 
-- A consulta da lista não expõe os nomes dos contribuintes. Recados públicos incluem a assinatura autorizada.
+- A consulta da lista não expõe os nomes dos contribuintes.
 - Só e-mails da tabela `admins` leem, confirmam, descartam e lançam.
 - `js/config.js` tem a URL e a chave **anon**, que é pública por definição; quem protege os dados são as regras do banco.
 - Se falhar o catálogo, a configuração ou o resumo, a lista fica em modo de consulta. Os itens de contingência podem estar desatualizados.
@@ -130,7 +129,7 @@ O e-mail padrão do Supabase envia poucos links por hora; para dois admins é su
 - **Leitura do e-mail:** faixa no topo diz se o script do Gmail está vivo ("ok, há 3 min"), com erro, ou parado há mais de 30 min.
 - **Almoço e lista:** data e horário do almoço (aparecem no topo do site com "Adicionar à agenda") e **Encerrar a lista**, que para as reservas e mostra um agradecimento no site.
 - **Agradecimentos:** quem deu o quê, agrupado por pessoa, com **Copiar mensagem** pronta para o WhatsApp, e **Exportar planilha (CSV)** com tudo (abre no Excel/Google Planilhas).
-- **Mural de fotos:** suba a foto com a **data em que foi tirada**; o mural mostra as fotos em ordem cronológica, com o mês, no fim do site em "A casa ficando pronta". A foto é reduzida no próprio celular antes de enviar.
+- **Mural de fotos:** suba a foto com a **data em que foi tirada**; o mural mostra as fotos inteiras, em ordem cronológica, com o mês (ao tocar, a foto abre grande), no fim do site em "A casa ficando pronta". A foto é reduzida no próprio celular antes de enviar.
 - Reservas, PIX recebidos, itens da lista e lançamentos manuais (seções descritas abaixo).
 
 Proteção contra brincadeira: cada navegador pode ter até 5 reservas aguardando, e cada conexão até 10;
