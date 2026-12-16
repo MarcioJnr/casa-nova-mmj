@@ -510,11 +510,16 @@
       const copiarBotao = '<button type="button" class="botao grande" data-copiar>Copiar código do PIX</button>';
       const codigoVisivel = '<details class="detalhe" id="detalhe-codigo"><summary>Ver o código</summary><code id="codigo-pix">' + esc(codigo) + '</code></details>';
 
+      // Levar o produto só vale para presente inteiro, que ninguém começou a pagar.
+      const podeLevar = !livre && Reservas.integral(item);
       const maisOpcoes = '<details class="detalhe mais-opcoes" id="mais-opcoes"><summary>Mais opções</summary><div class="mais-corpo">'
         + (celular
           ? GuiaPix.html() + '<details class="detalhe"><summary>Vai pagar por outro celular? Mostrar QR Code</summary>' + qr + '</details>'
           : '<button type="button" class="botao fantasma" data-copiar>Copiar código do PIX</button>')
-        + codigoVisivel + '</div></details>';
+        + codigoVisivel
+        + (podeLevar ? '<div class="no-dia"><p>Prefere comprar e levar o produto inteiro no dia?</p>'
+          + '<button type="button" class="botao fantasma" data-levar>Vou levar este presente</button></div>' : '')
+        + '</div></details>';
 
       $('#modal-corpo').innerHTML =
         '<button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>'
@@ -548,6 +553,8 @@
       $('#modal-corpo [data-feito]').addEventListener('click', function (e) {
         avisarPix(item, quantidade, total, nome.trim(), e.currentTarget, FORMA_PIX);
       });
+      const levar = $('#modal-corpo [data-levar]');
+      if (levar) levar.addEventListener('click', function () { confirmarEntrega(item, item.valor); });
       $('#modal-corpo').querySelectorAll('[data-qtd]').forEach(b => {
         b.onclick = () => {
           quantidade = Number(b.dataset.qtd);
@@ -750,13 +757,10 @@
     $('#reservar').onclick = e => avisarPix(item, item ? item.cotas : 1, valor, $('#nome-entrega').value.trim(), e.currentTarget, FORMA_NO_DIA);
   }
 
+  /** "Quero dar este": vai direto para o PIX (levar o produto fica em "Mais opções"); no modo "levar no dia", confirma a entrega. */
   function escolherForma(item) {
     if (estado.entrega) return confirmarEntrega(item, item.valor);
-    if (!Reservas.integral(item)) return presentear(item);
-    opcoes(item.nome, '<p>Como você quer presentear?</p><button class="botao" id="por-pix">Contribuir por Pix</button>'
-      + '<button class="botao fantasma" id="por-produto">Comprar e levar o produto</button>');
-    $('#por-pix').onclick = () => presentear(item, null, 1);
-    $('#por-produto').onclick = () => confirmarEntrega(item, item.valor);
+    presentear(item, null, 1);
   }
 
   function listar(entrega) {
