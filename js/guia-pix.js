@@ -67,7 +67,7 @@
       + '<ol class="guia-passos">' + PASSOS.map(function (p, i) {
         return '<li>' + celular(p.tela) + '<p><b>' + (i + 1) + '.</b> ' + p.texto + '</p></li>';
       }).join('') + '</ol>'
-      + '<p class="guia-rodape">Se travar em algum passo, peça ajuda a alguém de casa ou chame a gente no WhatsApp.</p>'
+      + '<p class="guia-rodape">Se travar em algum passo, peça ajuda a alguém de casa ou fale com a gente pelo WhatsApp do fim da página.</p>'
       + '</details>';
   }
 

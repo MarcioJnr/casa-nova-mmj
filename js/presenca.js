@@ -44,7 +44,7 @@ window.Presenca = (() => {
         </div>
         <small>Dá pra mudar depois, neste mesmo celular.</small>
         <button class="botao grande" type="submit">Enviar resposta</button><p class="erro" role="status"></p>
-      </form>`, 'Oi! Tenho uma dúvida sobre o encontro de casa nova.');
+      </form>`);
     const form = document.querySelector('.conv-form');
 
     form.querySelectorAll('[data-vai]').forEach(b => {

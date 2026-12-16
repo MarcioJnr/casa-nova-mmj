@@ -47,7 +47,6 @@
     p: { boasVindas: 'Hora da pizza!', comodos: { cozinha: 'Forno ligado, pizza saindo!', sala: 'Pizza no sofá, pode?' } }
   };
   const BOAS_VINDAS_PADRAO = 'Bem-vindos!';
-  const MENSAGEM_AJUDA_PIX = 'Oi! Estou tentando dar um presente pela lista da casa nova e queria uma ajuda com o PIX.';
 
   const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
   const moedaCurta = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
@@ -473,12 +472,6 @@
     Ajuda.ligar(c.numero, c.nome);
   }
 
-  function ajudaModal(mensagem) {
-    const c = contatoAjuda();
-    const url = Ajuda.link(c.numero, mensagem || MENSAGEM_AJUDA_PIX);
-    return url ? '<a class="link-ajuda centro" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Precisa de ajuda? ' + esc(Ajuda.rotulo(c.nome)) + '</a>' : '';
-  }
-
   const PASSOS_COMPUTADOR =
     '<ol class="passos-pix">'
     + '<li>No app do banco, entre em <strong>Pix</strong> e escolha <strong>Pagar com QR Code</strong>.</li>'
@@ -543,8 +536,7 @@
         + '<label class="campo-nome"><span>Seu nome <small>(pra gente agradecer)</small></span>'
         + '<input id="nome-pix" type="text" maxlength="' + TAMANHO_MAXIMO_NOME + '" autocomplete="name" value="' + esc(nome) + '"></label>'
         + '<button type="button" class="botao grande feito" data-feito>Fiz o PIX</button>'
-        + maisOpcoes
-        + ajudaModal();
+        + maisOpcoes;
 
       $('#modal-corpo').querySelectorAll('[data-copiar]').forEach(function (b) {
         b.addEventListener('click', function (e) {
@@ -713,8 +705,7 @@
       + '<form class="livre-form" id="form-valor" novalidate><label for="valor-modal">Outro valor</label>'
       + '<div class="livre-linha"><span class="moeda">R$</span><input id="valor-modal" type="number" inputmode="decimal" min="' + VALOR_MINIMO_LIVRE + '" step="1" placeholder="Ex.: 80">'
       + '<button type="submit" class="botao">Continuar</button></div>'
-      + '<p class="erro" id="erro-valor" role="alert"></p></form>'
-      + ajudaModal(dinheiro ? AJUDA_ENTREGA : null);
+      + '<p class="erro" id="erro-valor" role="alert"></p></form>';
     abrirModal();
     $('#modal-corpo').querySelectorAll('[data-valor]').forEach(function (b) {
       b.addEventListener('click', function () { seguir(Number(b.dataset.valor)); });
@@ -730,20 +721,19 @@
     });
   }
 
-  const AJUDA_ENTREGA = 'Oi! Posso tirar uma dúvida sobre levar o presente no dia?';
-
-  function opcoes(titulo, corpo, ajuda) {
+  /** Janela simples com título e conteúdo (a ajuda no WhatsApp fica só no fim da página). */
+  function opcoes(titulo, corpo) {
     estado.modalAtual = null;
     $('#modal-corpo').innerHTML = '<button class="fechar" data-fechar aria-label="Fechar">×</button>'
-      + '<h2 id="modal-titulo">' + esc(titulo) + '</h2>' + corpo + ajudaModal(ajuda);
+      + '<h2 id="modal-titulo">' + esc(titulo) + '</h2>' + corpo;
     abrirModal();
   }
 
   function escolherEntrega() {
     opcoes('O que você vai levar?',
       '<button class="botao" id="produto">Um presente da lista</button>'
-      + '<button class="botao fantasma" id="dinheiro">Dinheiro no almoço</button>'
-      + '<p>Se preferir levar outra coisa, não precisa reservar.</p>', AJUDA_ENTREGA);
+      + '<button class="botao fantasma" id="dinheiro">Dinheiro no dia</button>'
+      + '<p>Se preferir levar outra coisa, não precisa reservar.</p>');
     $('#produto').onclick = () => { fecharModal(); listar(true); };
     $('#dinheiro').onclick = () => escolherValor(true);
   }
@@ -756,7 +746,7 @@
     opcoes(item ? item.nome : 'Dinheiro no dia',
       '<p>' + (item ? 'Você vai levar o produto inteiro. Valor de referência' : 'Você vai levar em dinheiro')
       + ' · ' + moeda.format(valor) + '</p><label class="campo-nome">Seu nome<input id="nome-entrega" maxlength="' + TAMANHO_MAXIMO_NOME + '" autocomplete="name" value="' + esc(lerNome()) + '"></label>'
-      + '<button class="botao" id="reservar">Confirmar reserva</button>', AJUDA_ENTREGA);
+      + '<button class="botao" id="reservar">Confirmar reserva</button>');
     $('#reservar').onclick = e => avisarPix(item, item ? item.cotas : 1, valor, $('#nome-entrega').value.trim(), e.currentTarget, FORMA_NO_DIA);
   }
 
@@ -764,7 +754,7 @@
     if (estado.entrega) return confirmarEntrega(item, item.valor);
     if (!Reservas.integral(item)) return presentear(item);
     opcoes(item.nome, '<p>Como você quer presentear?</p><button class="botao" id="por-pix">Contribuir por Pix</button>'
-      + '<button class="botao fantasma" id="por-produto">Comprar e levar o produto</button>', 'Oi! Tenho uma dúvida sobre um presente.');
+      + '<button class="botao fantasma" id="por-produto">Comprar e levar o produto</button>');
     $('#por-pix').onclick = () => presentear(item, null, 1);
     $('#por-produto').onclick = () => confirmarEntrega(item, item.valor);
   }
@@ -805,7 +795,7 @@
           mensagemModal('Essa reserva já foi confirmada', 'A gente já confirmou esse presente por aqui. Se quiser mudar alguma coisa, é só chamar a gente no WhatsApp.');
         });
       }, function () {
-        mensagemModal('Não deu para cancelar agora', 'Verifique a internet e tente de novo em instantes, ou chame a gente no WhatsApp.');
+        mensagemModal('Não deu para cancelar agora', 'Verifique a internet e tente de novo em instantes. Se continuar, fale com a gente pelo WhatsApp do fim da página.');
       });
     });
   }
