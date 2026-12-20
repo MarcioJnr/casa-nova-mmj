@@ -47,7 +47,6 @@ button, input { font: inherit; }
 .monograma { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 20px; font: 500 17px/1 Outfit, sans-serif; color: var(--ink2); }
 .monograma b { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--ink); color: var(--ink); font-size: 16px; font-weight: 600; }
 .casal { margin: 10px 0 0; font: 500 24px/1.3 Outfit, sans-serif; color: var(--azul); }
-.intro { max-width: 44ch; margin: 18px 0 0; color: var(--ink2); }
 .barra { height: 10px; margin: 14px 0 8px; border-radius: 99px; background: var(--suave); overflow: hidden; }
 .barra span { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--azul); transition: width 1.4s cubic-bezier(.2, .8, .2, 1); }
 
@@ -229,15 +228,8 @@ body.lista-encerrada .livre-form, body.lista-encerrada .lembrete { display: none
 .foto figcaption time { display: block; margin-bottom: 2px; font: 600 17px Outfit, sans-serif; color: var(--barro); }
 
 /* Público de todas as idades: letra maior, caminhos simples e ajuda */
-html.letra-grande body { zoom: 1.2; }
-/* A planta fica fora do zoom: no Safari (iPhone), o zoom aplicado ao SVG dobra o deslocamento
-   dos mascotes, que saem da planta. 0.8334 desfaz o 1.2 acima; a legenda compensa no tamanho. */
-html.letra-grande .planta { zoom: 0.8334; }
-html.letra-grande .planta figcaption { font-size: 20px; }
 .topo-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 20px; }
 .topo-linha .monograma { margin: 0; }
-.botao-letra { min-height: 44px; padding: 0 16px; border: 1.5px solid var(--linha); border-radius: 999px; background: var(--card); color: var(--ink); font-size: 17px; font-weight: 700; cursor: pointer; }
-.botao-letra[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .caminhos { display: grid; gap: 10px; margin-top: 18px; }
 .caminho { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 12px 18px; border: 1.5px solid var(--linha); border-radius: 14px; background: var(--card); color: var(--ink); text-align: left; cursor: pointer; transition: border-color .15s; }
 .caminho:hover { border-color: var(--azul); }
@@ -309,8 +301,6 @@ h1, h2, .progresso strong { font-family: Georgia, serif; font-weight: 400; }
 .topo-linha { gap: 6px; margin-bottom: 14px; }
 .topo .monograma { color: var(--barro); font-size: 16px; gap: 7px; }
 .monograma b { color: var(--barro); border-color: currentColor; width: 40px; height: 40px; }
-.topo .botao-letra { padding-inline: 10px; font-size: 15px; }
-.intro { margin-top: 12px; line-height: 1.5; }
 .convite, .atalhos { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
 .convite { margin-top: 16px; padding-block: 12px; border-block: 1px solid var(--linha); }
 .convite p { margin: 0; }
@@ -327,8 +317,6 @@ h1, h2, .progresso strong { font-family: Georgia, serif; font-weight: 400; }
 .lado-planta { grid-template-columns: 1fr auto; align-items: center; }
 .lado-planta .progresso strong { font-size: clamp(20px,2vw,26px); }
 .lado-planta .planta { grid-column: 1 / -1; box-shadow: 0 14px 38px #49351d0f; }
-.planta.ampliada { overflow: auto; max-height: 75vh; }
-.planta.ampliada svg { min-width: max(950px,150%); }
 .lista-cabeca { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; }
 .conv-form :is(textarea,select,input:not([type=checkbox])), .busca input, .busca select {
   display: block; width: 100%; min-height: 46px; margin-top: 5px; padding: 8px; font: inherit; font-weight: normal;
@@ -356,7 +344,6 @@ input[type=checkbox] { width: 20px; height: 20px; vertical-align: middle; accent
   .convite { gap: 0 12px; padding-block: 6px; }
   .caminho:not(:first-child) { padding-inline: 6px; }
   .lado-planta { gap: 6px; }
-  #zoom { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 

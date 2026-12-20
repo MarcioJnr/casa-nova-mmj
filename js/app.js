@@ -887,11 +887,6 @@
 
   function ligarEventos() {
     $('#sair-entrega').onclick = () => listar(false);
-    $('#zoom').onclick = e => {
-      const grande = $('#planta').classList.toggle('ampliada');
-      e.target.setAttribute('aria-pressed', String(grande));
-      e.target.textContent = grande ? 'Reduzir planta' : 'Ampliar planta';
-    };
     $('#recarregar').onclick = () => location.reload();
     $('#grade').addEventListener('click', function (e) {
       const cabeca = e.target.closest('[data-abrir]');
