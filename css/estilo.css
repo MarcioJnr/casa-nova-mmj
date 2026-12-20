@@ -230,6 +230,10 @@ body.lista-encerrada .livre-form, body.lista-encerrada .lembrete { display: none
 
 /* Público de todas as idades: letra maior, caminhos simples e ajuda */
 html.letra-grande body { zoom: 1.2; }
+/* A planta fica fora do zoom: no Safari (iPhone), o zoom aplicado ao SVG dobra o deslocamento
+   dos mascotes, que saem da planta. 0.8334 desfaz o 1.2 acima; a legenda compensa no tamanho. */
+html.letra-grande .planta { zoom: 0.8334; }
+html.letra-grande .planta figcaption { font-size: 20px; }
 .topo-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 20px; }
 .topo-linha .monograma { margin: 0; }
 .botao-letra { min-height: 44px; padding: 0 16px; border: 1.5px solid var(--linha); border-radius: 999px; background: var(--card); color: var(--ink); font-size: 17px; font-weight: 700; cursor: pointer; }
@@ -356,17 +360,11 @@ input[type=checkbox] { width: 20px; height: 20px; vertical-align: middle; accent
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
-/* Convite do encontro (link por grupo) e presença simples */
+/* Convite do encontro (link por grupo) */
 .convite { display: grid; gap: 10px; }
 .data-aviso { color: var(--ink2); font-size: 16px; }
 .convite-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
 .convite-acoes .botao { min-height: 50px; padding-inline: 22px; }
-.escolha { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.escolha .botao { min-height: 56px; font-size: 19px; }
-.pessoas { display: grid; gap: 10px; }
-.pessoas[hidden] { display: none; }
-.contador { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 12px; background: var(--suave); font-weight: 700; }
-.contador output { min-width: 2ch; text-align: center; font: 600 22px Outfit, sans-serif; }
 .passo .atalhos { flex-basis: 100%; }
 .modo-entrega { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 16px; padding: 12px 16px; border-radius: 12px; background: var(--suave); }
 .modo-entrega p { margin: 0; }

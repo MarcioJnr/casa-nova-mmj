@@ -20,7 +20,6 @@
   const TAMANHO_MAXIMO_SEM_DDI = 11;
   const TAMANHO_MAXIMO_CONTATO = 40;
   const PADRAO_WHATSAPP = /^[0-9]{12,13}$/;
-  const SEM_ENCONTRO = 'sem';
   const TEMPO_AVISO_COPIA_MS = 1800;
 
   const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -205,7 +204,7 @@
     try {
       await carregarCatalogo();
       estado.carregado = true;
-      carregarEvento(); // carrega os encontros e, em seguida, as presenças agrupadas
+      carregarEvento(); // carrega os encontros e as configurações
       carregarFotos();
       carregarStatusLeitura();
       await carregarContribuicoes();
@@ -325,7 +324,6 @@
     });
   }
 
-  let encontros = [];
 
   /** Rótulo curto do encontro: "Almoço de casa nova · sábado, 13/02". */
   function nomeEncontro(e) {
@@ -334,38 +332,6 @@
     return e.titulo + ' · ' + semana + ', ' + dia + '/' + mes;
   }
 
-  /** Apenas administradores podem ler as respostas de presença. */
-  async function carregarConvite() {
-    const respostas = await sb.from('presencas').select('nome,adultos,criancas,evento').order('nome');
-    const lista = $('#convidados');
-    lista.textContent = respostas.error ? 'Não foi possível consultar as presenças.' : '';
-    if (respostas.data) {
-      const contar = (n, tipo) => n + ' ' + tipo + (n === 1 ? '' : 's');
-      const pessoas = (adultos, criancas) => contar(adultos, 'adulto') + ' · ' + contar(criancas, 'criança');
-      const grupos = encontros.filter(e => e.confirmar_presenca).map(e => ({ chave: e.codigo, titulo: nomeEncontro(e), limite: e.limite_pessoas }));
-      if (respostas.data.some(r => !r.evento || !grupos.some(g => g.chave === r.evento))) {
-        grupos.push({ chave: SEM_ENCONTRO, titulo: 'Respostas sem encontro (de antes dos links)', limite: null });
-      }
-      if (!respostas.data.length) lista.append(el('p', 'dica', 'Nenhuma resposta ainda.'));
-      grupos.forEach(g => {
-        const doGrupo = respostas.data.filter(r => g.chave === SEM_ENCONTRO
-          ? !r.evento || !grupos.some(o => o.chave === r.evento)
-          : r.evento === g.chave);
-        const adultos = doGrupo.reduce((soma, r) => soma + r.adultos, 0);
-        const criancas = doGrupo.reduce((soma, r) => soma + r.criancas, 0);
-        const total = adultos + criancas;
-        const caixa = el('article', 'presenca-grupo' + (g.limite && total > g.limite ? ' lotado' : ''));
-        caixa.append(el('h3', '', g.titulo));
-        caixa.append(el('strong', '', total + (g.limite ? ' de ' + g.limite : '') + (total === 1 && !g.limite ? ' pessoa' : ' pessoas') + ' · ' + pessoas(adultos, criancas)));
-        if (g.limite && total > g.limite) caixa.append(el('p', 'alerta', 'Passou do limite de ' + g.limite + ' pessoas.'));
-        doGrupo.forEach(r => caixa.append(el('p', '', r.nome + ' · ' + (r.adultos ? pessoas(r.adultos, r.criancas) : 'Não vai'))));
-        if (!doGrupo.length) caixa.append(el('p', 'dica', 'Nenhuma resposta ainda.'));
-        lista.append(caixa);
-      });
-    }
-  }
-
-  $('#reler').onclick = carregarConvite;
   for (const seletor of ['#buscar','#forma','#situacao']) $(seletor).oninput = pesquisar;
 
   function preencherSelect() {
@@ -530,8 +496,7 @@
     const alvo = $('#encontros');
     alvo.replaceChildren();
     if (error) { alvo.append(el('p', 'mensagem erro-msg', 'Não consegui carregar os encontros: ' + error.message)); return; }
-    encontros = data || [];
-    encontros.forEach(e => {
+    (data || []).forEach(e => {
       const form = el('form', 'encontro grade-form');
       form.noValidate = true;
       form.append(el('h3', '', nomeEncontro(e)));
@@ -539,13 +504,6 @@
       const hora = el('input'); hora.type = 'time'; hora.value = e.horario || '';
       const confirmada = el('input'); confirmada.type = 'checkbox'; confirmada.checked = e.data_confirmada;
       form.append(campo('Data', data), campo('Horário', hora, '(opcional)'));
-      let limite = null;
-      if (e.confirmar_presenca) {
-        limite = el('input'); limite.type = 'number'; limite.min = '1'; limite.step = '1'; limite.value = e.limite_pessoas || '';
-        form.append(campo('Limite de pessoas', limite, '(opcional)'));
-      } else {
-        form.append(el('p', 'dica', 'Sem confirmação de presença neste encontro.'));
-      }
       const caixa = el('label', 'caixa');
       caixa.append(confirmada, ' Data confirmada (mostra "Salvar na agenda")');
       form.append(caixa);
@@ -568,19 +526,14 @@
       form.addEventListener('submit', async ev => {
         ev.preventDefault();
         if (!data.value) { status.textContent = 'Escolha a data.'; status.classList.add('erro-msg'); return; }
-        const valorLimite = limite && limite.value ? Number(limite.value) : null;
-        if (limite && limite.value && !(Number.isInteger(valorLimite) && valorLimite >= 1)) {
-          status.textContent = 'O limite precisa ser um número inteiro.'; status.classList.add('erro-msg'); return;
-        }
         const numero = normalizarWhatsapp(zap.value);
         if (numero === '') { status.textContent = 'Confira o WhatsApp: DDD e número, só com dígitos.'; status.classList.add('erro-msg'); return; }
         const mudancas = { data: data.value, horario: hora.value ? hora.value.slice(0, 5) : null, data_confirmada: confirmada.checked,
           contato_nome: contato.value.trim() || null, contato_whatsapp: numero };
-        if (limite) mudancas.limite_pessoas = valorLimite;
         const { error: erro } = await sb.from('eventos').update(mudancas).eq('codigo', e.codigo);
         status.classList.toggle('erro-msg', !!erro);
         status.textContent = erro ? 'Não deu para salvar: ' + erro.message : 'Salvo! O link já mostra a nova informação.';
-        if (!erro) { Object.assign(e, mudancas); carregarConvite(); }
+        if (!erro) Object.assign(e, mudancas);
       });
       alvo.append(form);
     });
@@ -589,7 +542,7 @@
   /* ---------- Lista e ajuda (encerrar a lista, WhatsApp) ---------- */
 
   async function carregarEvento() {
-    carregarEncontros().then(carregarConvite);
+    carregarEncontros();
     const { data, error } = await sb.from('configuracao_site').select('*').eq('id', 1).single();
     if (error || !data) { mensagem('#msg-evento', 'Não consegui carregar as configurações.', true); return; }
     $('#evento-encerrada').checked = !!data.lista_encerrada;

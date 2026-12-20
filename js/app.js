@@ -892,8 +892,6 @@
       e.target.setAttribute('aria-pressed', String(grande));
       e.target.textContent = grande ? 'Reduzir planta' : 'Ampliar planta';
     };
-    if (Presenca.respondeu) $('#confirmar').textContent = 'Atualizar presença';
-    $('#confirmar').onclick = () => { if (estado.evento) Presenca.abrir(estado.evento, opcoes, mensagemModal, Api); };
     $('#recarregar').onclick = () => location.reload();
     $('#grade').addEventListener('click', function (e) {
       const cabeca = e.target.closest('[data-abrir]');
@@ -956,7 +954,7 @@
     return tituloAgenda() + '. Lista de presentes: ' + URL_SITE;
   }
 
-  /** Topo do convite: título, data (confirmada ou prevista), agenda e presença, conforme o link. */
+  /** Topo do convite: título, data (confirmada ou prevista) e agenda, conforme o link. */
   function renderEvento() {
     const e = estado.evento;
     const temData = !!(e && Evento.partes(e.data));
@@ -969,7 +967,6 @@
       $('#data-aviso').hidden = !t.aviso;
       $('#agenda-salvar').hidden = !e.data_confirmada;
       $('#agenda-salvar').href = Evento.linkGoogle({ data: e.data, horario: e.horario, titulo: tituloAgenda(), detalhes: detalhesAgenda() });
-      $('#confirmar').hidden = !e.confirmar_presenca;
     }
     const encerrada = listaEncerrada();
     $('#aviso-encerrada').hidden = !encerrada;

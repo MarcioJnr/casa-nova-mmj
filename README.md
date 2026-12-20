@@ -14,9 +14,8 @@ Antes da publicação, aplique uma vez **[14_experiencia.sql](supabase/14_experi
 
 - **Lista** — filtre pelo valor mínimo antes dos centavos identificadores ou pelo produto completo. Entrega física exige todas as partes disponíveis.
 - **Convite por link** — cada grupo recebe o link do seu encontro: `…/?s` (almoço de sábado), `…/?d` (almoço de domingo) e `…/?p` (noite de pizza). O topo mostra o título e a data desse encontro; sem código, o site mostra só a lista. Enquanto a data não for marcada como confirmada no painel, aparece "Data prevista" e o "Salvar na agenda" fica escondido. O endereço da casa não fica no site: vai na mensagem do WhatsApp.
-- **Presença** — só nos almoços: "Vou / Não vou" e quantos adultos e crianças, já no encontro do link. Uma chave aleatória guardada no navegador permite mudar a resposta depois. No painel, as respostas aparecem por encontro, com o total e o limite de pessoas de cada dia.
 - **Fotos** — as fotos do mural são públicas. Confira legendas e fotos de teste antes do evento.
-- **Painel** — use os atalhos para filtrar registros, conferir entregas, atualizar as presenças e marcar agradecimentos. Marcar um agradecimento não envia mensagens.
+- **Painel** — use os atalhos para filtrar registros, conferir entregas, ajustar os encontros e marcar agradecimentos. Marcar um agradecimento não envia mensagens.
 - **Evento** — defina horário e WhatsApp em Almoço e lista. Sem horário, a agenda usa o dia inteiro. A localização é pedida por WhatsApp.
 
 ### Testes locais
@@ -102,8 +101,8 @@ com um botão para confirmar. PIX sem aviso pelo site é lançado em **Lançar u
 | `supabase/11_expirar_reservas.sql` | Reservas de PIX sem pagamento expiram em 24 h (pg_cron a cada 15 min); PIX tardio reaproveita a reserva expirada |
 | `supabase/12_melhorias.sql` | Data/horário e "encerrar lista" editáveis no painel, sinal de vida do script, detalhes do PIX para o aviso por e-mail, limite de 10 reservas aguardando por conexão, mural de fotos (tabela + Storage) |
 | `supabase/13_whatsapp_ajuda.sql` | Número do botão "Precisa de ajuda?" (WhatsApp), guardado só no banco e editável no painel em "Lista e ajuda" |
-| `supabase/14_experiencia.sql` | Entregas integrais, presenças e agradecimentos (a tabela de recados ficou no banco, mas o site não usa mais) |
-| `supabase/15_encontros.sql` | Encontros por link (`?s` sábado, `?d` domingo, `?p` noite de pizza), presença ligada ao encontro e data das fotos do mural |
+| `supabase/14_experiencia.sql` | Entregas integrais, presenças e agradecimentos (as tabelas de presença e de recados ficaram no banco, mas o site não usa mais) |
+| `supabase/15_encontros.sql` | Encontros por link (`?s` sábado, `?d` domingo, `?p` noite de pizza), presença ligada ao encontro (hoje desligada) e data das fotos do mural |
 | `supabase/16_contato_por_encontro.sql` | Quem atende o WhatsApp de ajuda em cada encontro (no sábado, a Maísa); o número fica só no banco e é editável no painel |
 | `supabase/17_itens_cozinha_escritorio.sql` | Micro-ondas, liquidificador, cafeteira e sanduicheira na cozinha; luminária e decoração no escritório (códigos 41 a 46) |
 

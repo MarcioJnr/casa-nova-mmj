@@ -38,7 +38,6 @@
 
   global.Api = {
     /** Registra ou substitui a resposta do grupo neste aparelho. */
-    responder: dados => chamar('responder_convite', dados),
     /** Retorna apenas recados autorizados e publicados. */
     recados: () => chamar('recados_publicos'),
     /** Envia uma mensagem ainda sem aprovação. */
