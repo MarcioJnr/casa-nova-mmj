@@ -954,7 +954,7 @@
     return tituloAgenda() + '. Lista de presentes: ' + URL_SITE;
   }
 
-  /** Topo do convite: título, data (confirmada ou prevista) e agenda, conforme o link. */
+  /** Topo do convite: título, data (confirmada ou prevista), local e agenda, conforme o link. */
   function renderEvento() {
     const e = estado.evento;
     const temData = !!(e && Evento.partes(e.data));
@@ -965,6 +965,11 @@
       $('#data-evento').textContent = t.data;
       $('#data-aviso').textContent = t.aviso;
       $('#data-aviso').hidden = !t.aviso;
+      $('#local').textContent = e.local_nome ? '📍 ' + e.local_nome : '';
+      $('#local').hidden = !e.local_nome;
+      const mapa = Convite.linkMapa(e.local_link);
+      $('#como-chegar').hidden = !mapa;
+      if (mapa) $('#como-chegar').href = mapa;
       $('#agenda-salvar').hidden = !e.data_confirmada;
       $('#agenda-salvar').href = Evento.linkGoogle({ data: e.data, horario: e.horario, titulo: tituloAgenda(), detalhes: detalhesAgenda() });
     }

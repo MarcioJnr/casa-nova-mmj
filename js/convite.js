@@ -10,6 +10,8 @@
   const PARAMETRO_CODIGO = 'e';
   const TITULO_SEM_CONVITE = 'Casa nova';
   const AVISO_DATA_PREVISTA = 'A data ainda pode mudar. Avisamos assim que confirmar.';
+  // Só links do Google Maps (o mesmo formato que o banco aceita).
+  const PADRAO_LINK_MAPA = /^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.com(\.br)?\/maps)\/\S+$/;
 
   /**
    * Código do encontro no endereço: aceita "?s" e também "?e=s".
@@ -38,5 +40,14 @@
     return { data: 'Data prevista: ' + data.charAt(0).toLowerCase() + data.slice(1), aviso: AVISO_DATA_PREVISTA };
   }
 
-  global.Convite = { codigo: codigo, textos: textos, TITULO_SEM_CONVITE: TITULO_SEM_CONVITE };
+  /**
+   * Link do Google Maps do encontro, ou texto vazio se não for um link do Maps.
+   * @param {string} link Valor do banco.
+   * @returns {string}
+   */
+  function linkMapa(link) {
+    return PADRAO_LINK_MAPA.test(String(link || '')) ? link : '';
+  }
+
+  global.Convite = { codigo: codigo, textos: textos, linkMapa: linkMapa, TITULO_SEM_CONVITE: TITULO_SEM_CONVITE };
 })(window);

@@ -13,7 +13,7 @@ HTML, CSS e JS puros, sem build. Roda direto no GitHub Pages.
 Antes da publicação, aplique uma vez **[14_experiencia.sql](supabase/14_experiencia.sql)** após os scripts 01 a 13. A proteção de entregas integrais depende desse script no servidor. Ele preserva reservas anteriores, inclusive as parciais que precisam de conferência no painel.
 
 - **Lista** — filtre pelo valor mínimo antes dos centavos identificadores ou pelo produto completo. Entrega física exige todas as partes disponíveis.
-- **Convite por link** — cada grupo recebe o link do seu encontro: `…/?s` (almoço de sábado), `…/?d` (almoço de domingo) e `…/?p` (noite de pizza). O topo mostra o título e a data desse encontro; sem código, o site mostra só a lista. Enquanto a data não for marcada como confirmada no painel, aparece "Data prevista" e o "Salvar na agenda" fica escondido. O endereço da casa não fica no site: vai na mensagem do WhatsApp.
+- **Convite por link** — cada grupo recebe o link do seu encontro: `…/?s` (almoço de sábado), `…/?d` (almoço de domingo) e `…/?p` (noite de pizza). O topo mostra o título e a data desse encontro; sem código, o site mostra só a lista. Enquanto a data não for marcada como confirmada no painel, aparece "Data prevista" e o "Salvar na agenda" fica escondido. O topo também mostra o nome do local e o botão "Como chegar" (link do Google Maps); os dois ficam só no banco.
 - **Fotos** — as fotos do mural são públicas. Confira legendas e fotos de teste antes do evento.
 - **Painel** — use os atalhos para filtrar registros, conferir entregas, ajustar os encontros e marcar agradecimentos. Marcar um agradecimento não envia mensagens.
 - **Evento** — defina horário e WhatsApp em Almoço e lista. Sem horário, a agenda usa o dia inteiro. A localização é pedida por WhatsApp.
@@ -105,6 +105,7 @@ com um botão para confirmar. PIX sem aviso pelo site é lançado em **Lançar u
 | `supabase/15_encontros.sql` | Encontros por link (`?s` sábado, `?d` domingo, `?p` noite de pizza), presença ligada ao encontro (hoje desligada) e data das fotos do mural |
 | `supabase/16_contato_por_encontro.sql` | Quem atende o WhatsApp de ajuda em cada encontro (no sábado, a Maísa); o número fica só no banco e é editável no painel |
 | `supabase/17_itens_cozinha_escritorio.sql` | Micro-ondas, liquidificador, cafeteira e sanduicheira na cozinha; luminária e decoração no escritório (códigos 41 a 46) |
+| `supabase/18_local_do_encontro.sql` | Nome do local e link do Google Maps de cada encontro (botão "Como chegar"); ficam só no banco e são editáveis no painel |
 
 Para montar o banco do zero, rode os scripts em ordem: 01 → 02 → … → 14.
 

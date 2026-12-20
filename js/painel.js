@@ -19,6 +19,8 @@
   const DDI_BRASIL = '55';
   const TAMANHO_MAXIMO_SEM_DDI = 11;
   const TAMANHO_MAXIMO_CONTATO = 40;
+  const TAMANHO_MAXIMO_LOCAL = 80;
+  const PADRAO_LINK_MAPA = /^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.com(\.br)?\/maps)\/\S+$/;
   const PADRAO_WHATSAPP = /^[0-9]{12,13}$/;
   const TEMPO_AVISO_COPIA_MS = 1800;
 
@@ -511,6 +513,9 @@
       const zap = el('input'); zap.type = 'tel'; zap.inputMode = 'numeric'; zap.placeholder = 'Vazio = WhatsApp geral';
       zap.value = e.contato_whatsapp ? String(e.contato_whatsapp).slice(DDI_BRASIL.length) : '';
       form.append(campo('Quem atende no WhatsApp', contato), campo('WhatsApp deste encontro', zap, '(com DDD)'));
+      const local = el('input'); local.type = 'text'; local.maxLength = TAMANHO_MAXIMO_LOCAL; local.value = e.local_nome || ''; local.placeholder = 'Nome do condomínio';
+      const mapa = el('input'); mapa.type = 'url'; mapa.value = e.local_link || ''; mapa.placeholder = 'https://maps.app.goo.gl/...';
+      form.append(campo('Local', local), campo('Link do Google Maps', mapa));
       const link = linkEncontro(e.codigo);
       const linha = el('p', 'link-encontro');
       linha.append(el('code', '', link), botao('Copiar link', 'fantasma', async ev => {
@@ -528,8 +533,11 @@
         if (!data.value) { status.textContent = 'Escolha a data.'; status.classList.add('erro-msg'); return; }
         const numero = normalizarWhatsapp(zap.value);
         if (numero === '') { status.textContent = 'Confira o WhatsApp: DDD e número, só com dígitos.'; status.classList.add('erro-msg'); return; }
+        const linkMapa = mapa.value.trim();
+        if (linkMapa && !PADRAO_LINK_MAPA.test(linkMapa)) { status.textContent = 'Use um link do Google Maps (maps.app.goo.gl ou google.com/maps).'; status.classList.add('erro-msg'); return; }
         const mudancas = { data: data.value, horario: hora.value ? hora.value.slice(0, 5) : null, data_confirmada: confirmada.checked,
-          contato_nome: contato.value.trim() || null, contato_whatsapp: numero };
+          contato_nome: contato.value.trim() || null, contato_whatsapp: numero,
+          local_nome: local.value.trim() || null, local_link: linkMapa || null };
         const { error: erro } = await sb.from('eventos').update(mudancas).eq('codigo', e.codigo);
         status.classList.toggle('erro-msg', !!erro);
         status.textContent = erro ? 'Não deu para salvar: ' + erro.message : 'Salvo! O link já mostra a nova informação.';

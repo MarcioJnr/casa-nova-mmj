@@ -69,3 +69,9 @@ test('ajuda fala com quem atende o encontro', () => {
   assert.equal(Ajuda.link('558500000000', 'Oi'), 'https://wa.me/558500000000?text=Oi');
   assert.equal(Ajuda.link('8500000000'), '');
 });
+test('como chegar só aceita link do Google Maps', () => {
+  assert.equal(Convite.linkMapa('https://maps.app.goo.gl/abc123'), 'https://maps.app.goo.gl/abc123');
+  assert.equal(Convite.linkMapa('https://www.google.com/maps/place/x'), 'https://www.google.com/maps/place/x');
+  for (const ruim of ['', null, 'http://maps.app.goo.gl/abc', 'https://evil.com/maps/x', 'javascript:alert(1)', 'https://maps.app.goo.gl.evil.com/x'])
+    assert.equal(Convite.linkMapa(ruim), '');
+});
