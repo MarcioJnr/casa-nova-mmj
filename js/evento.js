@@ -35,6 +35,18 @@
     return horario ? texto : texto + ' · Horário a confirmar';
   }
 
+  /** "Sábado, 13/02 · 12h" (versão curta para o topo do convite). */
+  function descreverCurto(dataIso, horario) {
+    const p = partes(dataIso);
+    if (!p) return '';
+    let texto = DIAS[p.semana] + ', ' + doisDigitos(p.dia) + '/' + doisDigitos(p.mes);
+    if (horario) {
+      const [h, min] = horario.split(':');
+      texto += ' · ' + Number(h) + 'h' + (min === '00' ? '' : min);
+    }
+    return texto;
+  }
+
   function somarDia(p) {
     const d = new Date(Date.UTC(p.ano, p.mes - 1, p.dia + 1));
     return d.getUTCFullYear() + doisDigitos(d.getUTCMonth() + 1) + doisDigitos(d.getUTCDate());
@@ -91,5 +103,5 @@
     ].join('\r\n') + '\r\n';
   }
 
-  global.Evento = { descrever: descrever, linkGoogle: linkGoogle, conteudoIcs: conteudoIcs, partes: partes };
+  global.Evento = { descrever: descrever, descreverCurto: descreverCurto, linkGoogle: linkGoogle, conteudoIcs: conteudoIcs, partes: partes };
 })(typeof window !== 'undefined' ? window : globalThis);

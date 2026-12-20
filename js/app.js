@@ -956,11 +956,9 @@
     $('#convite').hidden = !temData;
     $('#monograma-titulo').textContent = e ? e.titulo : Convite.TITULO_SEM_CONVITE;
     if (temData) {
-      const t = Convite.textos(e, Evento.descrever);
-      $('#data-evento').textContent = t.data;
-      $('#data-aviso').textContent = t.aviso;
-      $('#data-aviso').hidden = !t.aviso;
-      $('#local').textContent = e.local_nome ? '📍 ' + e.local_nome : '';
+      $('#data-evento').textContent = Convite.textos(e, Evento.descreverCurto).data;
+      // Espaço fixo antes da última palavra, para ela não quebrar sozinha (ex.: "Residence II").
+      $('#local-nome').textContent = e.local_nome ? '📍 ' + e.local_nome.replace(/ (\S+)$/, '\u00a0$1') : '';
       $('#local').hidden = !e.local_nome;
       const mapa = Convite.linkMapa(e.local_link);
       $('#como-chegar').hidden = !mapa;

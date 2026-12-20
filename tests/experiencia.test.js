@@ -55,12 +55,10 @@ test('convite lê o código do encontro no link', () => {
   assert.equal(Convite.codigo('?p&fbclid=abc'), 'p');
   for (const busca of ['', '?', '?sab', '?S', '?e=zz', '?x=1']) assert.equal(Convite.codigo(busca), null);
 });
-test('data prevista avisa que pode mudar; confirmada não', () => {
-  const descrever = () => 'Sábado, 13 de fevereiro de 2027 · 12h';
-  const prevista = Convite.textos({ data: '2027-02-13', horario: '12:00', data_confirmada: false }, descrever);
-  assert.equal(prevista.data, 'Data prevista: sábado, 13 de fevereiro de 2027 · 12h');
-  assert.match(prevista.aviso, /pode mudar/);
-  assert.deepEqual(Convite.textos({ data_confirmada: true }, descrever), { data: 'Sábado, 13 de fevereiro de 2027 · 12h', aviso: '' });
+test('topo mostra a data curta, sem aviso de data prevista', () => {
+  const curto = () => 'Sábado, 13/02 · 12h';
+  assert.deepEqual(Convite.textos({ data: '2027-02-13', horario: '12:00', data_confirmada: false }, curto), { data: 'Sábado, 13/02 · 12h' });
+  assert.deepEqual(Convite.textos({ data: '2027-02-13', horario: '12:00', data_confirmada: true }, curto), { data: 'Sábado, 13/02 · 12h' });
 });
 test('ajuda fala com quem atende o encontro', () => {
   assert.equal(Ajuda.rotulo('Maísa'), 'Fale com a Maísa no WhatsApp');

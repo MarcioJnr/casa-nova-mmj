@@ -9,7 +9,6 @@
   const PADRAO_CODIGO = /^[a-z]$/;
   const PARAMETRO_CODIGO = 'e';
   const TITULO_SEM_CONVITE = 'Casa nova';
-  const AVISO_DATA_PREVISTA = 'A data ainda pode mudar. Avisamos assim que confirmar.';
   // Só links do Google Maps (o mesmo formato que o banco aceita).
   const PADRAO_LINK_MAPA = /^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.com(\.br)?\/maps)\/\S+$/;
 
@@ -29,15 +28,14 @@
   }
 
   /**
-   * Texto da data: confirmada ("Sábado, 13 de fevereiro de 2027 · 12h") ou prevista.
+   * Texto curto da data para o topo ("Sábado, 13/02 · 12h"). O aviso de data ainda a confirmar
+   * vai no convite do WhatsApp; no site, a data prevista só esconde o "Salvar na agenda".
    * @param {object} evento Linha de evento_publico.
-   * @param {function} descrever Evento.descrever.
-   * @returns {{ data: string, aviso: string }}
+   * @param {function} descreverCurto Evento.descreverCurto.
+   * @returns {{ data: string }}
    */
-  function textos(evento, descrever) {
-    const data = descrever(evento.data, evento.horario);
-    if (evento.data_confirmada) return { data: data, aviso: '' };
-    return { data: 'Data prevista: ' + data.charAt(0).toLowerCase() + data.slice(1), aviso: AVISO_DATA_PREVISTA };
+  function textos(evento, descreverCurto) {
+    return { data: descreverCurto(evento.data, evento.horario) };
   }
 
   /**

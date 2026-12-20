@@ -349,8 +349,9 @@ input[type=checkbox] { width: 20px; height: 20px; vertical-align: middle; accent
 
 /* Convite do encontro (link por grupo) */
 .convite { display: grid; gap: 10px; }
-.data-aviso { color: var(--ink2); font-size: 16px; }
-.local { margin: 0; font-weight: 700; font-size: 18px; }
+.local { margin: 0; font-weight: 700; font-size: 17px; }
+.local a { margin-left: 10px; white-space: nowrap; }
+.convite-acoes:empty { display: none; }
 .convite-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
 .convite-acoes .botao { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 22px; text-decoration: none; }
 .passo .atalhos { flex-basis: 100%; }
