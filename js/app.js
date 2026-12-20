@@ -43,9 +43,8 @@
   const VALORES_SUGERIDOS = [30, 50, 100, 200];
   const VALOR_MINIMO_LIVRE = 1;
   // Falas dos mascotes por encontro (código do link). Sem entrada, valem as falas padrão.
-  const FALAS_POR_ENCONTRO = {
-    p: { boasVindas: 'Hora da pizza!', comodos: { cozinha: 'Forno ligado, pizza saindo!', sala: 'Pizza no sofá, pode?' } }
-  };
+  /** Falas próprias de um encontro, por código (ex.: { s: { boasVindas, comodos } }). Hoje nenhum troca. */
+  const FALAS_POR_ENCONTRO = {};
   const BOAS_VINDAS_PADRAO = 'Bem-vindos!';
 
   const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -992,7 +991,7 @@
     if (estado.planta) estado.planta.definirFalas(falasDoEncontro().comodos || {});
   }
 
-  /** Busca o encontro do link (…/?s, …/?d, …/?p). Sem código ou sem rede, fica só a lista. */
+  /** Busca o encontro do link (…/?s, …/?d). Sem código ou sem rede, fica só a lista. */
   function carregarEvento() {
     const codigo = Convite.codigo(location.search);
     if (!codigo) { renderEvento(); return Promise.resolve(); }

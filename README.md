@@ -13,10 +13,10 @@ HTML, CSS e JS puros, sem build. Roda direto no GitHub Pages.
 Antes da publicação, aplique uma vez **[14_experiencia.sql](supabase/14_experiencia.sql)** após os scripts 01 a 13. A proteção de entregas integrais depende desse script no servidor. Ele preserva reservas anteriores, inclusive as parciais que precisam de conferência no painel.
 
 - **Lista** — filtre pelo valor mínimo antes dos centavos identificadores ou pelo produto completo. Entrega física exige todas as partes disponíveis.
-- **Convite por link** — cada grupo recebe o link do seu encontro: `…/?s` (almoço de sábado), `…/?d` (almoço de domingo) e `…/?p` (noite de pizza). O topo mostra, em duas linhas, a data curta ("Sábado, 13/02 · 12h") e o nome do local com o link "Como chegar" (Google Maps); local e link ficam só no banco. Sem código, o site mostra só a lista. O aviso de data ainda a confirmar vai no convite do WhatsApp; no site, enquanto a data não for marcada como confirmada no painel, só o "Salvar na agenda" fica escondido.
+- **Convite por link** — cada grupo recebe o link do seu encontro: `…/?s` (café da tarde de sábado) e `…/?d` (café da tarde de domingo), os dois às 16h. O topo mostra, em duas linhas, a data curta ("Sábado, 13/02 · 12h") e o nome do local com o link "Como chegar" (Google Maps); local e link ficam só no banco. Sem código, o site mostra só a lista. O aviso de data ainda a confirmar vai no convite do WhatsApp; no site, enquanto a data não for marcada como confirmada no painel, só o "Salvar na agenda" fica escondido.
 - **Fotos** — as fotos do mural são públicas. Confira legendas e fotos de teste antes do evento.
 - **Painel** — use os atalhos para filtrar registros, conferir entregas, ajustar os encontros e marcar agradecimentos. Marcar um agradecimento não envia mensagens.
-- **Evento** — defina horário e WhatsApp em Almoço e lista. Sem horário, a agenda usa o dia inteiro. A localização é pedida por WhatsApp.
+- **Evento** — defina horário e WhatsApp em Café e lista. Sem horário, a agenda usa o dia inteiro. A localização é pedida por WhatsApp.
 
 ### Testes locais
 
@@ -102,7 +102,8 @@ com um botão para confirmar. PIX sem aviso pelo site é lançado em **Lançar u
 | `supabase/12_melhorias.sql` | Data/horário e "encerrar lista" editáveis no painel, sinal de vida do script, detalhes do PIX para o aviso por e-mail, limite de 10 reservas aguardando por conexão, mural de fotos (tabela + Storage) |
 | `supabase/13_whatsapp_ajuda.sql` | Número do botão "Precisa de ajuda?" (WhatsApp), guardado só no banco e editável no painel em "Lista e ajuda" |
 | `supabase/14_experiencia.sql` | Entregas integrais, presenças e agradecimentos (as tabelas de presença e de recados ficaram no banco, mas o site não usa mais) |
-| `supabase/15_encontros.sql` | Encontros por link (`?s` sábado, `?d` domingo, `?p` noite de pizza), presença ligada ao encontro (hoje desligada) e data das fotos do mural |
+| `supabase/15_encontros.sql` | Encontros por link (`?s` sábado, `?d` domingo; a noite de pizza `?p` saiu no script 19), presença ligada ao encontro (hoje desligada) e data das fotos do mural |
+| `supabase/19_cafe_da_tarde.sql` | Troca os almoços por café da tarde às 16h e remove a noite de pizza |
 | `supabase/16_contato_por_encontro.sql` | Quem atende o WhatsApp de ajuda em cada encontro (no sábado, a Maísa); o número fica só no banco e é editável no painel |
 | `supabase/17_itens_cozinha_escritorio.sql` | Micro-ondas, liquidificador, cafeteira e sanduicheira na cozinha; luminária e decoração no escritório (códigos 41 a 46) |
 | `supabase/18_local_do_encontro.sql` | Nome do local e link do Google Maps de cada encontro (botão "Como chegar"); ficam só no banco e são editáveis no painel |
@@ -129,7 +130,7 @@ O e-mail padrão do Supabase envia poucos links por hora; para dois admins é su
 ## Painel: o que dá para fazer
 
 - **Leitura do e-mail:** faixa no topo diz se o script do Gmail está vivo ("ok, há 3 min"), com erro, ou parado há mais de 30 min.
-- **Almoço e lista:** data e horário do almoço (aparecem no topo do site com "Adicionar à agenda") e **Encerrar a lista**, que para as reservas e mostra um agradecimento no site.
+- **Café e lista:** data e horário do café (aparecem no topo do site com "Adicionar à agenda") e **Encerrar a lista**, que para as reservas e mostra um agradecimento no site.
 - **Agradecimentos:** quem deu o quê, agrupado por pessoa, com **Copiar mensagem** pronta para o WhatsApp, e **Exportar planilha (CSV)** com tudo (abre no Excel/Google Planilhas).
 - **Mural de fotos:** suba a foto com a **data em que foi tirada**; o mural mostra as fotos inteiras, em ordem cronológica, com o mês (ao tocar, a foto abre grande), no fim do site em "A casa ficando pronta". A foto é reduzida no próprio celular antes de enviar.
 - Reservas, PIX recebidos, itens da lista e lançamentos manuais (seções descritas abaixo).

@@ -246,7 +246,7 @@
     texto.appendChild(el('h3', '', (c.nome || 'Sem nome') + ' · ' + nomePresente(c.presente_id)));
     const partes = item ? c.partes + (c.partes === 1 ? ' parte' : ' partes') + ' · ' : '';
     texto.appendChild(el('p', '', partes + dataHora.format(new Date(c.criado_em)) + (c.origem === ORIGEM_PAINEL ? ' · lançado no painel' : '')));
-    if (c.forma === FORMA_NO_DIA) texto.appendChild(el('p', 'etiqueta-dia', c.presente_id ? (item && item.cotas === c.partes ? 'Entrega de presente no almoço' : 'Reserva antiga · conferir entrega') : 'Dinheiro no almoço'));
+    if (c.forma === FORMA_NO_DIA) texto.appendChild(el('p', 'etiqueta-dia', c.presente_id ? (item && item.cotas === c.partes ? 'Entrega de presente no café' : 'Reserva antiga · conferir entrega') : 'Dinheiro no almoço'));
     if (c.origem === 'automatico') texto.appendChild(el('p', 'etiqueta-auto', 'Confirmado automaticamente pelo PIX'));
     if (c.status === STATUS.DESCARTADO && c.cancelado_por === 'convidado') texto.appendChild(el('p', 'etiqueta-cancelado', 'Cancelado pelo convidado'));
     if (c.status === STATUS.DESCARTADO && c.cancelado_por === 'expirado') texto.appendChild(el('p', 'etiqueta-cancelado', 'Expirou: o PIX não chegou em 24 h'));
@@ -327,7 +327,7 @@
   }
 
 
-  /** Rótulo curto do encontro: "Almoço de casa nova · sábado, 13/02". */
+  /** Rótulo curto do encontro: "Café da tarde de casa nova · sábado, 13/02". */
   function nomeEncontro(e) {
     const [ano, mes, dia] = String(e.data).split('-');
     const semana = new Date(Date.UTC(Number(ano), Number(mes) - 1, Number(dia))).toLocaleDateString('pt-BR', { weekday: 'long', timeZone: 'UTC' });

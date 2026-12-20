@@ -1,6 +1,6 @@
 /**
  * Convite por link: cada grupo recebe um endereço com o código do encontro
- * (…/?s sábado, …/?d domingo, …/?p noite de pizza). Sem código, o site mostra só a lista.
+ * (…/?s sábado, …/?d domingo). Sem código, o site mostra só a lista.
  * Expõe window.Convite.
  */
 (function (global) {

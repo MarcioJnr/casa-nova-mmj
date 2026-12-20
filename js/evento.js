@@ -1,5 +1,5 @@
 /**
- * Data do almoço e "Adicionar à agenda" (Google Agenda e arquivo .ics para iPhone).
+ * Data do café da tarde e "Adicionar à agenda" (Google Agenda e arquivo .ics para iPhone).
  * Expõe window.Evento.
  */
 (function (global) {
@@ -93,7 +93,7 @@
     return [
       'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MMJ//Casa nova//PT', 'CALSCALE:GREGORIAN',
       'BEGIN:VEVENT',
-      'UID:almoco-casa-nova-' + i.inicio + '@mmj',
+      'UID:cafe-casa-nova-' + i.inicio + '@mmj',
       'DTSTAMP:' + agora,
       inicio, fim,
       'SUMMARY:' + escaparIcs(opcoes.titulo),
